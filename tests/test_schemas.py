@@ -14,8 +14,11 @@ from pydantic import ValidationError
 from sherlog.schemas import (
     ACTION_RISK,
     MUTATING_ACTIONS,
+    ROLLBACK_REQUIRED,
     ActionName,
+    Alternative,
     Category,
+    Claim,
     DeployRecord,
     ErrorFingerprint,
     Evidence,
@@ -25,9 +28,12 @@ from sherlog.schemas import (
     HypothesisTest,
     Incident,
     PodHealth,
+    RcaReport,
     RemediationPlan,
     Risk,
     RollbackSpec,
+    Saturation,
+    SaturationDelta,
     SignalPacket,
     SliDelta,
     SliSnapshot,
@@ -55,6 +61,10 @@ def packet(**overrides: Any) -> SignalPacket:
         "sli": SliDelta(
             current=SliSnapshot(error_rate=0.18, latency_p99_ms=1840.0, rps=42.0),
             baseline=SliSnapshot(error_rate=0.002, latency_p99_ms=120.0, rps=40.0),
+        ),
+        "saturation": SaturationDelta(
+            current=Saturation(cpu_util=0.44, mem_util=0.61, pool_checked_out=18, pool_size=20),
+            baseline=Saturation(cpu_util=0.31, mem_util=0.55, pool_checked_out=3, pool_size=20),
         ),
         "error_fingerprints": [
             ErrorFingerprint(
@@ -356,3 +366,104 @@ def test_every_catalog_action_has_a_policy_risk() -> None:
     assert set(ACTION_RISK) == set(ActionName)
     assert set(ACTION_RISK) >= MUTATING_ACTIONS
     assert ACTION_RISK[ActionName.PATCH_CONFIG] is Risk.HIGH, "config patches are never routine"
+
+
+def test_restart_pods_needs_no_rollback_but_still_needs_verify() -> None:
+    """Design §2.5 says restart_pods has 'none needed' as rollback."""
+    assert ActionName.RESTART_PODS not in ROLLBACK_REQUIRED
+    RemediationPlan(
+        action=ActionName.RESTART_PODS,
+        args={"service": "checkout-api"},
+        risk=Risk.LOW,
+        expected_effect="pods restart and pick up a fresh connection pool",
+        blast_radius="checkout-api only",
+        verify=verify(),
+    )
+    with pytest.raises(ValidationError, match="requires a verify spec"):
+        RemediationPlan(
+            action=ActionName.RESTART_PODS,
+            args={"service": "checkout-api"},
+            risk=Risk.LOW,
+            expected_effect="pods restart and pick up a fresh connection pool",
+            blast_radius="checkout-api only",
+        )
+
+
+# --------------------------------------------------------------------------- #
+# Saturation — F2/F3 evidence has nowhere to live without it
+# --------------------------------------------------------------------------- #
+
+
+def test_pool_usage_cannot_exceed_pool_size() -> None:
+    with pytest.raises(ValidationError, match="cannot exceed pool_size"):
+        Saturation(cpu_util=0.2, mem_util=0.2, pool_checked_out=21, pool_size=20)
+
+
+def test_packet_carries_saturation_for_both_windows() -> None:
+    p = packet()
+    assert p.saturation.checked_out_delta == 15, "pool growth is the F2 signal"
+
+
+# --------------------------------------------------------------------------- #
+# RcaReport — R7: no claim without a citation
+# --------------------------------------------------------------------------- #
+
+
+def test_claim_cannot_exist_without_evidence() -> None:
+    with pytest.raises(ValidationError):
+        Claim(text="the deploy broke checkout", evidence_ids=[])
+    Claim(text="the deploy broke checkout", evidence_ids=["E1"])
+
+
+def test_report_must_name_rejected_alternatives() -> None:
+    with pytest.raises(ValidationError, match="alternatives"):
+        RcaReport(
+            incident_id="inc-001",
+            category=Category.BAD_DEPLOY,
+            confidence=0.82,
+            root_cause=Claim(text="v2 introduced a null dereference", evidence_ids=["E4"]),
+        )
+
+
+def test_abstain_report_names_next_checks_not_a_cause() -> None:
+    with pytest.raises(ValidationError, match="must not name a root cause"):
+        RcaReport(
+            incident_id="inc-005",
+            category=Category.UNKNOWN,
+            confidence=0.31,
+            abstained=True,
+            root_cause=Claim(text="maybe the deploy", evidence_ids=["E1"]),
+            next_checks=["check pg_stat_activity"],
+        )
+    with pytest.raises(ValidationError, match="check next"):
+        RcaReport(
+            incident_id="inc-005", category=Category.UNKNOWN, confidence=0.31, abstained=True
+        )
+    ok = RcaReport(
+        incident_id="inc-005",
+        category=Category.UNKNOWN,
+        confidence=0.31,
+        abstained=True,
+        next_checks=["check pg_stat_activity", "ask the payments team"],
+    )
+    assert ok.root_cause is None and not ok.alternatives
+
+
+def test_full_report_round_trips() -> None:
+    report = RcaReport(
+        incident_id="inc-001",
+        category=Category.BAD_DEPLOY,
+        confidence=0.82,
+        root_cause=Claim(
+            text="v2 dereferences promo_code without a null check", evidence_ids=["E4"]
+        ),
+        alternatives=[
+            Alternative(
+                hypothesis_id="H2",
+                why_rejected="traffic was flat, so load cannot explain the error spike",
+                evidence_ids=["E3"],
+            )
+        ],
+    )
+    assert report.root_cause is not None
+    assert report.root_cause.evidence_ids == ["E4"]

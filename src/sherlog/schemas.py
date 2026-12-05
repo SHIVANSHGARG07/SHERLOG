@@ -255,6 +255,35 @@ class SliDelta(FrozenModel):
         return self.current.error_rate / self.baseline.error_rate
 
 
+class Saturation(FrozenModel):
+    """USE method: how full the resources behind this service are.
+
+    F2 (connection-pool exhaustion) and F3 (memory) are saturation faults, not SLI
+    faults — design §1.4 lists saturation deltas as a required signal, and without
+    these fields their evidence cannot appear in the packet at all.
+    """
+
+    cpu_util: float = Field(ge=0.0, le=1.0)
+    mem_util: float = Field(ge=0.0, le=1.0)
+    pool_checked_out: int = Field(ge=0)
+    pool_size: int = Field(gt=0)
+
+    @model_validator(mode="after")
+    def _pool_is_bounded(self) -> Self:
+        if self.pool_checked_out > self.pool_size:
+            raise ValueError("pool_checked_out cannot exceed pool_size")
+        return self
+
+
+class SaturationDelta(FrozenModel):
+    current: Saturation
+    baseline: Saturation
+
+    @property
+    def checked_out_delta(self) -> int:
+        return self.current.pool_checked_out - self.baseline.pool_checked_out
+
+
 class PodHealth(FrozenModel):
     desired: int = Field(ge=0)
     ready: int = Field(ge=0)
@@ -279,6 +308,7 @@ class SignalPacket(FrozenModel):
     window: Window
     baseline: Window
     sli: SliDelta
+    saturation: SaturationDelta
     error_fingerprints: list[ErrorFingerprint] = Field(default_factory=list)
     pod_health: PodHealth
     recent_deploys: list[DeployRecord] = Field(default_factory=list)
@@ -367,6 +397,10 @@ MUTATING_ACTIONS = frozenset(
     }
 )
 
+# Design §2.5: restart_pods is recovered by retrying or escalating, so it carries no
+# rollback. Every other mutating action must state how it is undone.
+ROLLBACK_REQUIRED = MUTATING_ACTIONS - {ActionName.RESTART_PODS}
+
 
 class VerifySpec(FrozenModel):
     query: str = Field(min_length=1)
@@ -400,7 +434,7 @@ class RemediationPlan(FrozenModel):
         if self.action in MUTATING_ACTIONS:
             if self.verify is None:
                 raise ValueError(f"{self.action.value} requires a verify spec")
-            if self.rollback is None:
+            if self.action in ROLLBACK_REQUIRED and self.rollback is None:
                 raise ValueError(f"{self.action.value} requires a rollback spec")
         else:
             if self.verify is not None or self.rollback is not None:
@@ -412,3 +446,58 @@ class RemediationPlan(FrozenModel):
     def payload_hash(self) -> str:
         """What the human approves. Any change to action or args changes the hash."""
         return _content_hash({"action": self.action.value, "args": self.args})
+
+
+# --------------------------------------------------------------------------- #
+# 7. RcaReport — the output contract. R7: a claim without evidence cannot exist.
+# --------------------------------------------------------------------------- #
+
+
+class Claim(FrozenModel):
+    """Text is only allowed to exist alongside at least one evidence id."""
+
+    text: str = Field(min_length=10, max_length=400)
+    evidence_ids: list[EvidenceId] = Field(min_length=1)
+
+
+class TimelineEntry(FrozenModel):
+    at: UtcDatetime
+    what: str = Field(min_length=4, max_length=200)
+    evidence_ids: list[EvidenceId] = Field(min_length=1)
+
+
+class Alternative(FrozenModel):
+    """A hypothesis that lost, and the positive reason it lost."""
+
+    hypothesis_id: HypothesisId
+    why_rejected: str = Field(min_length=10, max_length=300)
+    evidence_ids: list[EvidenceId] = Field(default_factory=list)
+
+
+class RcaReport(FrozenModel):
+    """Design §1.4 step 6: timeline, root cause, confidence, cited evidence, and
+    the alternatives that were considered and why they were rejected.
+    """
+
+    incident_id: str = Field(min_length=1)
+    category: Category
+    confidence: float = Field(ge=0.0, le=1.0)
+    abstained: bool = False
+    root_cause: Claim | None = None
+    timeline: list[TimelineEntry] = Field(default_factory=list)
+    alternatives: list[Alternative] = Field(default_factory=list)
+    next_checks: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _abstain_is_a_real_answer(self) -> Self:
+        if self.abstained:
+            if self.root_cause is not None:
+                raise ValueError("an abstain report must not name a root cause")
+            if not self.next_checks:
+                raise ValueError("an abstain report must say what a human should check next")
+        else:
+            if self.root_cause is None:
+                raise ValueError("a non-abstain report must name a root cause")
+            if not self.alternatives:
+                raise ValueError("a report must state which alternatives it rejected and why")
+        return self
