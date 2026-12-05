@@ -1,0 +1,55 @@
+# --- secrets (never commit) -------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.git-credentials
+.netrc
+secrets/
+*.kubeconfig
+kubeconfig-*
+.kube/
+
+# --- python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.uv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+dist/
+build/
+
+# --- node / ui --------------------------------------------------------------
+node_modules/
+.pnpm-store/
+.next/
+*.tsbuildinfo
+
+# --- runtime artifacts ------------------------------------------------------
+*.log
+*.sqlite
+*.sqlite3
+pgdata/
+.data/
+.records-local/
+
+# --- editor / os ------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+.DS_Store
+
+# NOTE: fixtures/ is intentionally NOT ignored — recorded incidents are the
+# test corpus and must be versioned. Only local re-record scratch output
+# belongs in .records-local/.

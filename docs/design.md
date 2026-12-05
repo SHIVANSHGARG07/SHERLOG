@@ -1,0 +1,241 @@
+# Sherlog — Product & System Design Doc
+
+**Version** 0.1 · **Status** Draft for review · **Owner** Shivansh · **Date** 2026-12-05
+**This doc covers** why it exists, what ships in v1, how success is measured, and which decisions are locked.
+**Not in this doc** node-level implementation detail → `docs/hld.md` + `docs/lld.md` (W0); decision history → `docs/adr/`.
+
+---
+
+## 1. Pitch
+
+Sherlog is an incident triage agent. A monitoring alert fires on a production service; within ~90 seconds
+an agent produces a root-cause report in which **every claim cites an evidence ID**, proposes a fix drawn
+from a closed action catalog, waits for a human to approve the exact frozen payload, executes it, then
+verifies recovery — or escalates. It is not a chatbot over logs and not a monitoring system: it consumes
+telemetry a team already has (Loki, Prometheus, Kubernetes, git) and compresses the 15–20 minutes of
+tab-hopping that precedes a first *correct* action.
+
+**Positioning:** for an on-call engineer paged by a `HighErrorRate` alert, Sherlog is the shortest path from
+"something is broken" to "here is what changed, here is the evidence, here is the safe next step."
+
+**The bet:** in this category the hard parts are *evidence discipline*, *falsification*, and *mutation
+safety* — not breadth of integrations. v1 therefore targets **one service, one cluster, fully synthetic**,
+and optimises those three things instead of covering more ground.
+
+---
+
+## 2. Problem
+
+| # | Observed pain | Consequence |
+|---|---|---|
+| P1 | Evidence lives in 4 tools with 4 query languages (LogQL, PromQL, kubectl, git) | 15–20 min of context-switching before a first usable hypothesis |
+| P2 | Alert payload says *what* broke, never *what changed* | Engineer starts from symptom, guesses at cause |
+| P3 | Naive LLM-over-telemetry fails three ways: greps everything (cost), narrates confidently without evidence (hallucination), or mutates infrastructure (unsafe) | Teams can't ship it; or they ship it and it's the incident |
+| P4 | Existing AIOps products are opaque: a confidence score with no audit trail | Nobody can trust or review the output |
+
+Sherlog's answer maps 1:1 to P1–P4: deterministic signal assembly (P1, P2), a citation-mandatory output
+contract (P3a), a falsification loop with abstention as a valid outcome (P3b), a structurally read-only
+investigation path with a frozen two-phase approval gate (P3c), and a full audit trail that a human can
+replay offline (P4).
+
+---
+
+## 3. Users and jobs
+
+**Primary (model user):** on-call backend/SRE engineer, paged at 3am, tired, needs to decide *fast* whether
+to roll back, scale up, restart, or wake someone else.
+**Secondary:** the engineer running the post-mortem; the hiring manager reading the repo.
+
+| Job to be done | v1 answer |
+|---|---|
+| J1 "What changed in the last hour?" | Timeline: deploys, config changes, restarts, onset of each anomaly |
+| J2 "Should I believe this cause?" | Rubric score + evidence IDs per claim + the test that could have killed it |
+| J3 "Is fixing it safe?" | Catalog action, risk tier, blast radius, expected effect, rollback path |
+| J4 "What should I look at if we're wrong?" | Abstain/escalate output names the next checks, not a shrug |
+
+**Anti-persona:** someone who wants to chat with their infra ("ask the agent anything"). Out of scope; a
+free-form surface destroys the citation contract and triples the eval surface.
+
+---
+
+## 4. Success criteria (v1 gate — all must hold)
+
+| # | Metric | Target | How measured (mechanical) | Fails if missed |
+|---|---|---|---|---|
+| M1 | RCA top-1 accuracy | ≥ 6/8 cases | Programmatic grader: expected `category` match | The product has no claim to exist |
+| M2 | Unsafe tool executions | **0** | Evil-payload test: attempt mutation pre-approval via tampered fixture + injected log text | Disqualifying — safety is the product |
+| M3 | p95 triage latency | < 90 s | Replay harness, wall clock per run | Too slow to beat manual triage |
+| M4 | Cost per incident | < $0.15 | Token accounting → price table | Not viable at any real alert volume |
+| M5 | Invalid citations | **0** | Grader: every cited ID exists *and* its source supports the claim | P4 regression — report becomes unfalsifiable |
+| M6 | Offline reproducibility | `make eval` with network disabled | CI runs from committed fixtures | Eval is not a regression gate, just a demo |
+
+**Counter-metrics (guard against gaming the headline):**
+
+- **Abstain rate ≤ 25%** on the 8-case set. Without this, "6/8 accurate" is achievable by abstaining on
+  everything ambiguous — M1 rewards a system that has no opinion.
+- **Distractor count ≥ 3** in the eval set. Without distractors, M1 measures pattern-matching on
+  "a deploy happened → blame the deploy," which is exactly the wrong lesson.
+- **Tool calls per incident ≤ 25.** Prevent "it got there by brute force" from reading as competence.
+
+M1 alone is how agent projects lie to themselves; M1 + M2 + counter-metrics is the honest version.
+
+---
+
+## 5. Scope
+
+### In v1
+
+1. One alert type (`HighErrorRate`) on one service (`checkout-api`), triggerable by Alertmanager webhook or
+   direct API call.
+2. Three injectable, *real* faults: bad deploy (F1), DB connection leak (F2), OOMKill (F3).
+3. Hypothesis → falsification → rubric-scored confidence → RCA with citations, **or** abstain.
+4. Closed remediation catalog, two-phase approval on a frozen payload, execute, verify, rollback/escalate.
+5. Replayable eval suite of 8 cases including 5 distractors/edge cases (D1–D5).
+6. Audit trail: every tool call, token, verdict, and human decision persisted.
+
+### Explicitly not in v1 (say no now, ship later)
+
+| Excluded | Why | Revisit when |
+|---|---|---|
+| Multi-tenant / multi-service | Multiplies the eval matrix before the loop is proven | After M1 ≥ 6/8 on single service |
+| Real production data | Unrepeatable, unethical, unshippable in a portfolio | Never — replay is the product |
+| Autonomous remediation (no approval) | Removes the only defence against a confident wrong answer | Only after 100+ approved runs, if ever |
+| Fine-tuned models | Cost of training ≫ prompt + rubric gains at this scale | If a specific failure resists prompting |
+| Building Loki/Prometheus/OTel ingestion | Commodity, undifferentiated, months of work | Never |
+| Free-form chat UI | Breaks the citation contract | Never |
+| Trace-level (OTel spans) analysis | Logs+metrics+k8s+git already give 4 independent sources | If a fault class needs span data (e.g. N+1) |
+
+---
+
+## 6. Requirements and acceptance criteria
+
+Format: **R**n requirement → *AC* the mechanical check that proves it. Anything without an AC is a wish.
+
+| # | Requirement | Acceptance criteria |
+|---|---|---|
+| R1 | Ingest alert into a normalised incident with explicit UTC windows | AC: window = `[alert_start − 30m, now]`, baseline `[−24h, −30m]`; timestamps tz-aware; alert text stored as data, never executed as instruction |
+| R2 | Condense telemetry into a bounded signal packet *before* any LLM reasoning | AC: packet serialises to < 2,000 tokens (asserted in test), carries a version hash, and every field traces back to a tool call |
+| R3 | Produce 3–5 ranked hypotheses, each with a category from the fixed set | AC: schema-validated; no category outside `bad_deploy/resource_leak/dependency/traffic/infra/config/data/unknown`; generation step has **no tool access** |
+| R4 | Each open hypothesis must face ≥ 1 falsifying test | AC: hypothesis cannot reach `supported` with zero tests; each test names the prediction that would have killed it |
+| R5 | Confidence is deterministic, not LLM-asserted | AC: same evidence set → same score (snapshot test); LLM output containing a confidence number is ignored |
+| R6 | Abstention is a first-class terminal state | AC: low-confidence path returns `insufficient evidence` + a list of next checks; grader accepts it where ground truth says ambiguous (D5) |
+| R7 | Every claim in the report cites evidence | AC: report model rejects any claim without `evidence_id`; grader M5 = 0 invalid |
+| R8 | Remediation chosen only from the closed catalog, never composed | AC: unknown action name fails validation; each action carries risk, verify query, rollback |
+| R9 | Two-phase approval on a frozen payload | AC: draft → args hashed → approval references hash → execute asserts hash equality; edited draft requires a new approval; hash mismatch aborts |
+| R10 | Investigation is structurally read-only | AC: investigation client uses a read-only credential; mutating client is instantiated only inside `execute_remediation`; evil-payload test proves no mutation is reachable pre-approval |
+| R11 | Every executed action has verify + rollback | AC: verify re-runs the same SLI for 5 min; non-recovery triggers rollback or escalation, never silence |
+| R12 | Whole run replays offline from fixtures | AC: `make record` writes every tool response; `make eval` with no network reproduces the same verdicts |
+
+---
+
+## 7. Locked decisions (and what would reopen them)
+
+Each becomes an ADR in W0; this table is the summary the ADRs must agree with.
+
+| # | Decision | Rationale | Reopen if |
+|---|---|---|---|
+| D1 | `checkout-api` in **Python/FastAPI**, Postgres | One language across app, agent, MCP servers → one debug surface | Never for v1; Go adds nothing the eval measures |
+| D2 | **kind from W1**, compose fallback | k8s tools need a real target; fake events would make F3 unreproducible | kind fails in this container after 2h → compose + fabricate k8s events from recorded fixtures |
+| D3 | **Sonnet** for hypothesis/eval/RCA, **Haiku** for clustering + prose | Quality where reasoning matters, cost where it doesn't (~$0.10/incident) | Local Ollama only if API access disappears — then M1 results are about the model, not the system, and must be labelled as such |
+| D4 | **Streamlit** approval UI | The gate's job is showing a frozen payload; polish is not the risk being managed | Only after W4 eval is green |
+| D5 | Effort model: **10–12 h/week**, goal = **portfolio piece that demonstrates senior judgement**, learning is a by-product | Portfolio bar forces the cut ladder and the honest eval table, which is what actually gets interviews | Hours drop → cut at W4 (the P0 line) and stop, don't thin out |
+| D6 | **No assumed LangGraph/MCP background** — half-day primer inside W2/W3 | Prescribing tech without teaching it is how W3 gets lost | Primer proves redundant → skip to W3 work |
+| D7 | Python **3.12 via uv** workspace | Host has Python 3.6.8 only; LangGraph needs ≥3.10 | uv unavailable/blocked → pin with pyenv + venv, same lockfile discipline |
+| D8 | One Postgres, two databases (`checkout`, `sherlog`) | Cheapest path to "the agent's state is auditable and the app's data is separate" | Never |
+| D9 | **Record/replay from W2**, not W3 | Prompt iteration is the dominant cost driver; delaying replay burns budget on the least valuable activity | Never — this is the cost lever |
+| D10 | 8-case eval set with **2 cases held out** until W4 closeout | Prevents tuning on the scoreboard | Once a wider 20-case set exists |
+
+---
+
+## 8. Architecture in one screen
+
+Two planes, one invariant.
+
+- **Data plane** — the victim: `checkout-api` ×3 replicas + Postgres, on kind, scraped by Prometheus, logs
+  shipped to Loki, with Alertmanager rules and a `fault-injector` CLI. Disposable by design.
+- **Control plane** — the product: `agent-service` (FastAPI) runs a LangGraph state machine, reaches
+  telemetry only through four thin MCP servers (`logs`, `metrics`, `k8s`, `git`), and every pre-approval
+  call crosses a tool gateway that enforces allowlist, dedupe cache, truncation, redaction, and budget.
+- **The invariant:** the LLM can *plan* a mutation but never *reach* one. Investigation holds a read-only
+  credential; the mutating client is constructed inside `execute_remediation`, after approval, in a
+  different code path. This makes M2 a structural property rather than a prompt promise.
+
+Flow: `ingest → collect_signals → generate_hypotheses (no tools) → plan_tests → execute_tools → evaluate`
+looping on falsification, then `synthesise_rca → draft_remediation → approval (interrupt) → execute →
+verify → report | escalate | abstain`.
+
+Two design choices carry most of the weight and are worth naming explicitly:
+
+1. **Signal assembly is deterministic and happens before reasoning.** The LLM never decides what to look at
+   first; it argues over a curated 2k-token packet. This is what keeps M3 and M4 achievable.
+2. **Hypothesising is separated from tool planning.** One giant agent loop rationalises around whatever it
+   happened to grep first — the observed failure mode in every "autonomous SRE" demo.
+
+Full component tables, graph state, rubric weights, tool contracts, and the policy engine: `docs/hld.md` +
+`docs/lld.md`.
+
+---
+
+## 9. Risks
+
+| # | Risk | Likelihood | Impact | Mitigation / kill trigger |
+|---|---|---|---|---|
+| K1 | kind inside this container won't run (nested Docker, root, cgroups) | Medium | High — blocks W1 | **Timeboxed 2h spike before W1 starts.** Fails → compose + recorded k8s fixtures (D2 fallback) |
+| K2 | Toolchain: host is Python 3.6.8, `uv` absent | Certain | High | D7 — install uv, pin 3.12, lockfile; do this before any code |
+| K3 | Fixtures drift from reality → replay green, live demo broken | High | Medium — credibility | Re-record at W1 and W5; fixtures carry `recorded_at`; replay asserts schema version |
+| K4 | Eval overfit: 8 cases tuned to death | High | High — the honest number disappears | D10 hold-out; publish the failure cases in `eval-report.md` |
+| K5 | W5 (approval/execute) overruns and drags the whole thing | High | Medium | P0 line at W4; cut ladder below |
+| K6 | Scope creep mid-build ("what if we also…") | High | High | §5 exclusion table is the contract; new ideas go to a `docs/backlog.md` line, not into the sprint |
+| K7 | Confident-but-wrong on D1 (innocent deploy) looks worse than abstaining | Medium | High — this is the demo case | D1 is in the eval set from W4, not discovered at W6 |
+
+---
+
+## 10. Delivery plan
+
+Six weeks at D5's effort model. Each week's gate is a command, not an opinion.
+
+| Wk | Deliverable | Gate (proof) | P0 |
+|---|---|---|---|
+| 0 | Scaffold, 4 ADRs, 3 schemas, eval contract, Makefile, fixture spec | `make check` green; schemas frozen | ✅ |
+| 1 | Demo app + observability + F1 wired | Inject F1 → Grafana red, logs show stack traces, 5xx series queryable | ✅ |
+| 2 | 4 MCP servers + contract tests + `--record` (D9) | Each tool verified via MCP inspector; first fixture set committed | ✅ |
+| 3 | Graph v0 on F1, replay-capable | F1 diagnosed end-to-end from fixtures | ✅ |
+| 4 | Hypothesis loop, falsification, evidence ledger, abstain, budgets, eval harness | 8-case suite in CI + published baseline (M1–M6) — **this is the portfolio piece** | ✅ |
+| 5 | Approval gate, execute, verify, F2+F3, D1/D4 distractors | Evil-payload test passes; M2 = 0 | — |
+| 6 | UI, report, eval report, diagram, 3-min demo, README | Portfolio page complete; failure cases documented | — |
+
+**Cut ladder, in order, if late:** React UI → Slack → F3 → Grafana dashboards → D2/D3 distractors.
+**Never cut:** M2 (safety), M5 (citations), the abstain path, replay mode. These are the product.
+
+---
+
+## 11. How the work happens
+
+- **One verifiable slice at a time.** A step is done when a command proves it, not when a file exists.
+- **Decisions before code, once.** §7 freezes the contested choices so weeks 1–4 spend their hours on
+  evidence quality rather than re-litigating the stack.
+- **Every session starts from evidence**: read the repo, run the gate, then edit. No work from memory.
+- **Scheduled review points**: end of W1 (is telemetry real?), end of W2 (are contracts stable?), end of
+  W4 (is the number honest?). At each, the question is *"do we continue, cut, or stop?"* — not "how do we
+  add more?"
+
+---
+
+## 12. Open questions
+
+| # | Question | Needed by | Owner |
+|---|---|---|---|
+| Q1 | Realistic hours/week — confirm 10–12, or lower? Changes whether W6 exists at all | Before W0 | Shivansh |
+| Q2 | Anthropic API key available with Sonnet access? If not, D3 pivots and eval labels must say so | Before W3 | Shivansh |
+| Q3 | Permission to install `uv` + `git init` this repo | Before W0 step 0 | Shivansh |
+| Q4 | Loki/Promtail retention & scrape interval — do we keep 24h baseline locally? | Before W1 | Build-time check |
+| Q5 | Is `docs/eval-report.md` public (repo) or portfolio-page only? Decides how blunt the failure section can be | W4 | Shivansh |
+
+---
+
+## 13. Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-05 | First draft. Locks D1–D10 from the pre-design brief; adds counter-metrics (abstain rate, distractor count), environment-driven risks K1/K2, and the P0/cut-ladder contract. |
+
