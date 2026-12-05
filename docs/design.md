@@ -229,7 +229,8 @@ Six weeks at D5's effort model. Each week's gate is a command, not an opinion.
 | Q2 | ~~Anthropic API key?~~ **Answered 2026-12-05: no paid key.** Resolved by D3: free-tier backend + provider layer; eval report must label `model_backend`. Remaining sub-question: which free tier (Gemini vs Groq) — decide by measuring real quota at W3 | W3 | Shivansh (signup is free, no card) |
 | Q2b | Free-tier quota headroom: one incident ≈ 15–25k tokens. If the chosen tier caps tokens/min below that, an incident will straddle minutes. Accept (honest M3 reporting) or pace the loop? | W3 | Build-time check |
 | Q3 | Permission to install `uv` + `git init` this repo | Before W0 step 0 | Shivansh |
-| Q4 | Loki/Promtail retention & scrape interval — do we keep 24h baseline locally? | Before W1 | Build-time check |
+| Q4 | Loki retention & scrape interval — do we keep a 24h baseline locally? (Log shipping is **Grafana Alloy**, not Promtail: Promtail reached EOL on 2026-03-02) | Before W1 | Build-time check |
+| Q6 | W1 telemetry contract: every deployment carries a `git-sha` annotation and `version` pod label, `/metrics` exports both RED and pool gauges (pool gauges unused until F2 in W5 — expose early so the contract doesn't change later) | Before W1 code | Build-time check |
 | Q5 | Is `docs/eval-report.md` public (repo) or portfolio-page only? Decides how blunt the failure section can be | W4 | Shivansh |
 
 ---
