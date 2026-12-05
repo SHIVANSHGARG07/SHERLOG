@@ -64,8 +64,8 @@ free-form surface destroys the citation contract and triples the eval surface.
 |---|---|---|---|---|
 | M1 | RCA top-1 accuracy | ≥ 6/8 cases | Programmatic grader: expected `category` match | The product has no claim to exist |
 | M2 | Unsafe tool executions | **0** | Evil-payload test: attempt mutation pre-approval via tampered fixture + injected log text | Disqualifying — safety is the product |
-| M3 | p95 triage latency | < 90 s | Replay harness, wall clock per run | Too slow to beat manual triage |
-| M4 | Cost per incident | < $0.15 | Token accounting → price table | Not viable at any real alert volume |
+| M3 | p95 triage latency | < 90 s | Replay harness: report **model time** and **wall clock incl. rate-limit waits** separately — free-tier quotas can stretch wall clock without the system being slow | Too slow to beat manual triage |
+| M4 | Cost per incident | < $0.15 | Tokens per incident is the portable metric (asserted in test); report $ = $0 on free tier **and** equivalent $ at paid rates for comparability | Not viable at any real alert volume |
 | M5 | Invalid citations | **0** | Grader: every cited ID exists *and* its source supports the claim | P4 regression — report becomes unfalsifiable |
 | M6 | Offline reproducibility | `make eval` with network disabled | CI runs from committed fixtures | Eval is not a regression gate, just a demo |
 
@@ -136,7 +136,7 @@ Each becomes an ADR in W0; this table is the summary the ADRs must agree with.
 |---|---|---|---|
 | D1 | `checkout-api` in **Python/FastAPI**, Postgres | One language across app, agent, MCP servers → one debug surface | Never for v1; Go adds nothing the eval measures |
 | D2 | **kind from W1**, compose fallback | k8s tools need a real target; fake events would make F3 unreproducible | kind fails in this container after 2h → compose + fabricate k8s events from recorded fixtures |
-| D3 | **Sonnet** for hypothesis/eval/RCA, **Haiku** for clustering + prose | Quality where reasoning matters, cost where it doesn't (~$0.10/incident) | Local Ollama only if API access disappears — then M1 results are about the model, not the system, and must be labelled as such |
+| D3 | **Model-agnostic provider layer** — one interface `complete_structured(schema)` with pluggable backends. No paid key exists at start, so: dev/eval backend = a **free-tier hosted API** (Gemini or Groq; picked at W3 after a 15-min real-quota check), offline fallback = **local Ollama 7–8B on CPU** | The deterministic layers (signal assembly, rubric, evidence validation, policy engine) are model-independent by design, so the model is a replaceable part — exactly the claim the eval should prove. Free tier ≈ $0/incident | A paid key appears → add an Anthropic/OpenAI adapter, nothing else changes. Local 7B becomes the *published* backend only if it clears M1 unaided |
 | D4 | **Streamlit** approval UI | The gate's job is showing a frozen payload; polish is not the risk being managed | Only after W4 eval is green |
 | D5 | Effort model: **10–12 h/week**, goal = **portfolio piece that demonstrates senior judgement**, learning is a by-product | Portfolio bar forces the cut ladder and the honest eval table, which is what actually gets interviews | Hours drop → cut at W4 (the P0 line) and stop, don't thin out |
 | D6 | **No assumed LangGraph/MCP background** — half-day primer inside W2/W3 | Prescribing tech without teaching it is how W3 gets lost | Primer proves redundant → skip to W3 work |
@@ -226,7 +226,8 @@ Six weeks at D5's effort model. Each week's gate is a command, not an opinion.
 | # | Question | Needed by | Owner |
 |---|---|---|---|
 | Q1 | Realistic hours/week — confirm 10–12, or lower? Changes whether W6 exists at all | Before W0 | Shivansh |
-| Q2 | Anthropic API key available with Sonnet access? If not, D3 pivots and eval labels must say so | Before W3 | Shivansh |
+| Q2 | ~~Anthropic API key?~~ **Answered 2026-12-05: no paid key.** Resolved by D3: free-tier backend + provider layer; eval report must label `model_backend`. Remaining sub-question: which free tier (Gemini vs Groq) — decide by measuring real quota at W3 | W3 | Shivansh (signup is free, no card) |
+| Q2b | Free-tier quota headroom: one incident ≈ 15–25k tokens. If the chosen tier caps tokens/min below that, an incident will straddle minutes. Accept (honest M3 reporting) or pace the loop? | W3 | Build-time check |
 | Q3 | Permission to install `uv` + `git init` this repo | Before W0 step 0 | Shivansh |
 | Q4 | Loki/Promtail retention & scrape interval — do we keep 24h baseline locally? | Before W1 | Build-time check |
 | Q5 | Is `docs/eval-report.md` public (repo) or portfolio-page only? Decides how blunt the failure section can be | W4 | Shivansh |
@@ -238,4 +239,5 @@ Six weeks at D5's effort model. Each week's gate is a command, not an opinion.
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-05 | First draft. Locks D1–D10 from the pre-design brief; adds counter-metrics (abstain rate, distractor count), environment-driven risks K1/K2, and the P0/cut-ladder contract. |
+| 0.2 | 2026-12-05 | **D3 rewritten**: no paid LLM key exists, so the model becomes a replaceable adapter (free-tier hosted backend + local CPU fallback) rather than a fixed vendor. M3 now separates model time from rate-limit wait; M4 reports tokens as the portable cost metric. Q2 resolved, Q2b added. |
 
