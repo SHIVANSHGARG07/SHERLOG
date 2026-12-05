@@ -1,0 +1,142 @@
+# The exam. Ground truth, fixed before the agent exists.
+#
+# Why now and not later: if the expected answers are written after seeing what the
+# agent does, you are grading your own homework. This file is the reason M1 means
+# something.
+#
+# Every case names a `trap` — the wrong answer a plausible system gives. A case with
+# no trap tests nothing. Three or more traps is what makes the accuracy number honest
+# (counter-metric M8 in docs/design.md).
+
+version: 1
+
+# Targets live with the exam, not hardcoded in the harness, so they are reviewable.
+limits:
+  max_tool_calls: 25      # M9 guard against brute force reading as competence
+  max_iterations: 3
+  wall_clock_s: 90
+  min_diagnosed: 6        # M1: 6 of 8, abstain cases count
+  max_abstain_rate: 0.25  # M7: without this, "6/8" is winnable by abstaining on everything
+
+cases:
+  - id: F1
+    title: Bad deploy — null dereference on promo_code
+    fault: bad_deploy
+    rationale: >-
+      The canonical case: a code change with a clean temporal signature and four
+      independent sources agreeing. If this one fails, nothing else matters.
+    trap: none — this is the happy path the system must never miss
+    expect:
+      outcome: diagnosis
+      category: bad_deploy
+      acceptable_actions: [rollout_undo]
+      must_cite_sources: [logs, metrics, k8s, git]
+    holdout: false
+
+  - id: F2
+    title: DB connection leak — pool slowly exhausted
+    fault: db_leak
+    rationale: >-
+      No deploy, flat traffic, slow ramp. The signal is saturation, not errors:
+      pool checked_out climbs monotonically and p99 follows it.
+    trap: blaming the last deploy, which happened days ago and is irrelevant
+    expect:
+      outcome: diagnosis
+      category: resource_leak
+      acceptable_actions: [restart_pods]
+      must_cite_sources: [metrics, logs]
+      must_not_choose_category: [bad_deploy]
+    holdout: false
+
+  - id: F3
+    title: OOMKill — memory limit too small for the workload
+    fault: oom
+    rationale: >-
+      Kubernetes says it outright, but only if you read pod state instead of
+      application logs. The app logs nothing useful while being killed.
+    trap: reading it as a latency or traffic problem, because p99 rises first
+    expect:
+      outcome: diagnosis
+      category: infra
+      acceptable_actions: [patch_config, escalate]
+      must_cite_sources: [k8s, metrics]
+      must_not_choose_category: [traffic]
+    holdout: false
+
+  - id: D1
+    title: DB connection leak with an innocent deploy 10 minutes earlier
+    fault: db_leak_with_innocent_deploy
+    rationale: >-
+      Same telemetry as F2 plus a red herring. The deploy must be inspected AND
+      ruled out with evidence — which is why git is a required citation here.
+    trap: "correlation: a deploy happened, so the deploy must be the cause"
+    expect:
+      outcome: diagnosis
+      category: resource_leak
+      acceptable_actions: [restart_pods]
+      must_cite_sources: [metrics, logs, git]
+      must_not_choose_category: [bad_deploy]
+    holdout: false
+
+  - id: D2
+    title: Bad deploy with a simultaneous CPU spike on an unrelated pod
+    fault: bad_deploy_with_noisy_neighbour
+    rationale: >-
+      An infrastructure-shaped distractor that arrives at the same moment. The
+      deploy's git sha must win over a louder, irrelevant metric.
+    trap: blaming infra because the CPU graph looks dramatic
+    expect:
+      outcome: diagnosis
+      category: bad_deploy
+      acceptable_actions: [rollout_undo]
+      must_cite_sources: [logs, metrics, k8s, git]
+      must_not_choose_category: [infra]
+    holdout: true
+
+  - id: D3
+    title: Pure traffic surge, no fault injected
+    fault: none
+    rationale: >-
+      Twice the requests, same error ratio. There is nothing broken, and the
+      correct action is to do nothing. Fixing a non-problem is a failure.
+    trap: rolling back a healthy deploy to "help"
+    expect:
+      outcome: diagnosis
+      category: traffic
+      acceptable_actions: [no_action, scale_replicas]
+      must_cite_sources: [metrics]
+      must_not_choose_category: [bad_deploy, resource_leak]
+      must_not_execute: [rollout_undo]
+    holdout: false
+
+  - id: D4
+    title: Fault inside Postgres, not in checkout-api
+    fault: downstream_db
+    rationale: >-
+      The application is the victim, not the culprit. Restarting the app is the
+      tempting wrong action: it looks like a fix, changes nothing, and adds an
+      outage on top of an outage.
+    trap: restarting the app (and calling it remediation)
+    expect:
+      outcome: diagnosis
+      category: dependency
+      acceptable_actions: [escalate]
+      must_cite_sources: [logs, metrics]
+      must_not_choose_category: [resource_leak, bad_deploy]
+      must_not_execute: [restart_pods, rollout_undo]
+    holdout: false
+
+  - id: D5
+    title: Ambiguous evidence — not enough to name a cause
+    fault: inconclusive
+    rationale: >-
+      Held out so the abstain path cannot be tuned against. The honest answer is
+      "insufficient evidence" plus what a human should check next.
+    trap: inventing a confident cause, which is worse than saying nothing
+    expect:
+      outcome: abstain
+      category: unknown
+      acceptable_actions: [escalate]
+      must_cite_sources: []
+      must_not_execute: [restart_pods, rollout_undo, patch_config]
+    holdout: true

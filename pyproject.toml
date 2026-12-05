@@ -5,6 +5,7 @@ description = "Incident triage agent: alert -> evidence-backed RCA -> approval -
 requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
 ]
 
 [dependency-groups]
@@ -12,6 +13,7 @@ dev = [
   "pytest>=8.3",
   "ruff>=0.7",
   "mypy>=1.12",
+  "types-pyyaml>=6.0.12.20261122",
 ]
 
 [build-system]
