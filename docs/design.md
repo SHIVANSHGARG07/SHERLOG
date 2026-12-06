@@ -174,6 +174,44 @@ Two design choices carry most of the weight and are worth naming explicitly:
 Full component tables, graph state, rubric weights, tool contracts, and the policy engine: `docs/hld.md` +
 `docs/lld.md`.
 
+### 8.1 Repo layout — decided
+
+The Python side is **one installable package** (`src/` layout). Components that run as separate
+processes, or that are infrastructure, live at the repo root — they are not importable code and
+must not be shipped inside the package.
+
+```
+sherlog/
+  src/sherlog/          # THE PRODUCT — one package, one venv, `uv run` everywhere
+    schemas.py          # W0 ✅ frozen data model
+    evals/              # W0 ✅ contract · W4 harness + graders
+    graph/              # W3 state, nodes, routing, build
+    tools/              # W3 gateway: allowlist, dedupe cache, truncate, redact, budget
+    remediation/        # W5 action executors + policy engine
+    llm/                # W3 provider adapters (free tier | ollama | anthropic)
+    mcp/                # W2 servers, run as `python -m sherlog.mcp.<name>`
+  service/              # W1 agent-service: FastAPI + Postgres models + Alembic (own process)
+  apps/demo-app/        # W1 checkout-api + Dockerfile (own image)
+  apps/fault-injector/  # W1 inject/heal CLI
+  platform/             # W1 kind/, prometheus/, loki/, alloy/, grafana/, alertmanager/
+  ui/                   # W6 Streamlit approval screen
+  fixtures/             # W2 recorded incidents — committed, they are the test corpus
+  evals/cases.yaml      # W0 ✅ the exam (data, so it stays outside the package)
+  docs/                 # design.md · hld.md · lld.md · adr/ · eval-report.md
+  tests/                # pytest
+  Makefile  pyproject.toml  uv.lock
+```
+
+**Why not root-level `agent/` and `mcp/` as the pre-W0 brief proposed?**
+
+| Option | Consequence |
+|---|---|
+| Root-level `agent/graph/…` | No installable package; imports depend on cwd; ruff/mypy paths need hand-maintaining; `uv run pytest` needs path hacks |
+| **`src/sherlog/` (chosen)** | One package, one venv, `python -m sherlog.mcp.logs` works from anywhere; tooling needs zero configuration |
+
+The brief's other goal — *"point Claude Desktop at the MCP servers"* — is unaffected: the servers are
+still thin, standalone processes; the source layout only changes how they are launched.
+
 ---
 
 ## 9. Risks
@@ -241,4 +279,5 @@ Six weeks at D5's effort model. Each week's gate is a command, not an opinion.
 |---|---|---|
 | 0.1 | 2026-12-05 | First draft. Locks D1–D10 from the pre-design brief; adds counter-metrics (abstain rate, distractor count), environment-driven risks K1/K2, and the P0/cut-ladder contract. |
 | 0.2 | 2026-12-05 | **D3 rewritten**: no paid LLM key exists, so the model becomes a replaceable adapter (free-tier hosted backend + local CPU fallback) rather than a fixed vendor. M3 now separates model time from rate-limit wait; M4 reports tokens as the portable cost metric. Q2 resolved, Q2b added. |
+| 0.3 | 2026-12-05 | Added **§8.1 Repo layout**: the Python side is one installable `src/sherlog/` package; separate processes and infra stay at the root. Resolves the pre-W0 brief's root-level `agent/` + `mcp/` proposal, which cannot be packaged. |
 
