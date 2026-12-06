@@ -1,5 +1,8 @@
 # Sherlog
 
+[![check](https://github.com/SHIVANSHGARG07/SHERLOG/actions/workflows/check.yml/badge.svg)](https://github.com/SHIVANSHGARG07/SHERLOG/actions/workflows/check.yml)
+[![secret-scan](https://github.com/SHIVANSHGARG07/SHERLOG/actions/workflows/secret-scan.yml/badge.svg)](https://github.com/SHIVANSHGARG07/SHERLOG/actions/workflows/secret-scan.yml)
+
 An incident triage agent. An alert fires; within ~90 seconds an agent produces an evidence-backed
 root cause in which **every claim cites an evidence ID**, proposes a remediation from a closed
 action catalog, waits for a human to approve the **exact frozen payload**, executes it, and verifies
