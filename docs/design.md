@@ -2,7 +2,9 @@
 
 **Version** 0.1 · **Status** Draft for review · **Owner** Shivansh · **Date** 2026-12-05
 **This doc covers** why it exists, what ships in v1, how success is measured, and which decisions are locked.
-**Not in this doc** node-level implementation detail → `docs/hld.md` + `docs/lld.md` (W0); decision history → `docs/adr/`.
+**Not in this doc** node-level types → `src/sherlog/schemas.py` (the frozen types *are* the low-level
+design); why a contested choice was made → `docs/adr/`. There is deliberately no separate HLD/LLD:
+§8 plus the frozen types are the one authoritative source, recorded in `docs/adr/README.md`.
 
 ---
 
@@ -280,5 +282,6 @@ Six weeks at D5's effort model. Each week's gate is a command, not an opinion.
 | 0.1 | 2026-12-05 | First draft. Locks D1–D10 from the pre-design brief; adds counter-metrics (abstain rate, distractor count), environment-driven risks K1/K2, and the P0/cut-ladder contract. |
 | 0.2 | 2026-12-05 | **D3 rewritten**: no paid LLM key exists, so the model becomes a replaceable adapter (free-tier hosted backend + local CPU fallback) rather than a fixed vendor. M3 now separates model time from rate-limit wait; M4 reports tokens as the portable cost metric. Q2 resolved, Q2b added. |
 | 0.3 | 2026-12-05 | Added **§8.1 Repo layout**: the Python side is one installable `src/sherlog/` package; separate processes and infra stay at the root. Resolves the pre-W0 brief's root-level `agent/` + `mcp/` proposal, which cannot be packaged. |
-| 0.4 | 2026-12-05 | **W0 closed.** Four ADRs in `docs/adr/`. `hld.md` / `lld.md` deliberately not created — folded into §8, `schemas.py` and the ADRs so one question has one authoritative source. |
+| 0.4 | 2026-12-05 | Four ADRs in `docs/adr/`. `hld.md` / `lld.md` deliberately not created — folded into §8, `schemas.py` and the ADRs so one question has one authoritative source. |
+| 0.5 | 2026-12-05 | Added the **fixture contract** (`src/sherlog/fixtures.py` + `fixtures/`): `bundle.json` = meta + incident + every recorded call. R12/M6 were promises without a format. Line 5 corrected to match the fold recorded in v0.4. |
 

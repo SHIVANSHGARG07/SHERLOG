@@ -1,0 +1,112 @@
+{
+  "calls": [
+    {
+      "args": {
+        "lql": "{app=\"checkout-api\"} |= \"error\""
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-05T03:30:00Z",
+        "duration_ms": 180,
+        "query": "{app=\"checkout-api\"} |= \"error\"",
+        "rows": [
+          {
+            "msg": "AttributeError: 'NoneType' object has no attribute 'parent'",
+            "ts": "2026-12-05T03:07:14Z"
+          }
+        ],
+        "source": "loki",
+        "summary": "412 AttributeError lines, all beginning 03:07:14",
+        "total_matches": 412,
+        "truncated": true
+      },
+      "seq": 1,
+      "tool": "search_logs"
+    },
+    {
+      "args": {
+        "promql": "sum(rate(http_requests_total{code=~\"5..\"}[1m]))"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-05T03:30:00Z",
+        "duration_ms": 95,
+        "query": "sum(rate(http_requests_total{code=~\"5..\"}[1m]))",
+        "rows": [
+          {
+            "t": "2026-12-05T03:06:00Z",
+            "v": 0.002
+          },
+          {
+            "t": "2026-12-05T03:08:00Z",
+            "v": 0.18
+          }
+        ],
+        "source": "prom",
+        "summary": "5xx rate flat at 0.2% until 03:07, then 18%",
+        "total_matches": 2,
+        "truncated": false
+      },
+      "seq": 2,
+      "tool": "query_range"
+    },
+    {
+      "args": {
+        "service": "checkout-api"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-05T03:30:00Z",
+        "duration_ms": 60,
+        "query": "kubectl rollout history deployment/checkout-api",
+        "rows": [
+          {
+            "revision": 1,
+            "sha": "9f1c0de",
+            "image": "checkout-api:v1"
+          },
+          {
+            "revision": 2,
+            "sha": "a1b2c3d",
+            "image": "checkout-api:v2"
+          }
+        ],
+        "source": "k8s",
+        "summary": "revision 2 rolled out at 03:07:08",
+        "total_matches": 2,
+        "truncated": false
+      },
+      "seq": 3,
+      "tool": "rollout_history"
+    }
+  ],
+  "incident": {
+    "alert_name": "HighErrorRate",
+    "annotations": {},
+    "baseline": {
+      "end": "2026-12-05T03:00:00Z",
+      "start": "2026-12-04T03:30:00Z"
+    },
+    "created_at": "2026-12-05T03:30:00Z",
+    "id": "f1-demo",
+    "labels": {
+      "cluster": "kind-sherlog",
+      "service": "checkout-api"
+    },
+    "service": "checkout-api",
+    "severity": "critical",
+    "window": {
+      "end": "2026-12-05T03:30:00Z",
+      "start": "2026-12-05T03:00:00Z"
+    }
+  },
+  "meta": {
+    "case_id": "F1",
+    "code_sha": "27ef238",
+    "contract_version": 1,
+    "incident_id": "f1-demo",
+    "model_backend": "hand-written",
+    "notes": "Example, not a real recording. Exists so the format is exercised by a test.",
+    "recorded_at": "2026-12-05T04:00:00Z"
+  }
+}
