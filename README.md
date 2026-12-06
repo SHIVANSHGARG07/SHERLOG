@@ -1,0 +1,56 @@
+# Sherlog
+
+An incident triage agent. An alert fires; within ~90 seconds an agent produces an evidence-backed
+root cause in which **every claim cites an evidence ID**, proposes a remediation from a closed
+action catalog, waits for a human to approve the **exact frozen payload**, executes it, and verifies
+recovery — or escalates.
+
+Not a chatbot over logs, and not a monitoring system: it consumes telemetry a team already has
+(Loki, Prometheus, Kubernetes, git) and compresses the 15–20 minutes of tab-hopping that precedes a
+first *correct* action.
+
+## Status
+
+| Phase | Scope | State |
+|---|---|---|
+| **W0** | Contracts: data model, eval contract, decisions | 🟡 4 / 5 — ADRs done, W1 next |
+| W1 | Victim system + observability + bad deploy | ⬜ |
+| W2 | 4 MCP servers + record/replay | ⬜ |
+| W3 | Agent graph (F1 diagnosed from fixtures) | ⬜ |
+| W4 | Hypothesis loop + rubric + eval harness | ⬜ ← portfolio line |
+| W5 | Approval gate + execute + verify | ⬜ |
+| W6 | UI + report + demo | ⬜ |
+
+**No working system yet.** This repo currently contains the contracts the rest will be built
+against, and the tests that keep them honest.
+
+## Documents
+
+| Read this | For |
+|---|---|
+| [`docs/design.md`](docs/design.md) | Why it exists, what ships, success metrics, scope, requirements, architecture, risks |
+| [`docs/adr/`](docs/adr/) | Why the contested choices were made |
+| [`evals/cases.yaml`](evals/cases.yaml) | What "correct" means — 8 cases including distractors and an abstain case |
+
+## Try it
+
+```bash
+uv sync
+make check      # ruff + mypy --strict + pytest
+make help       # every target; unimplemented ones fail loudly
+```
+
+Requires [uv](https://docs.astral.sh/uv/). Python 3.12 is pinned by `.python-version` — the system
+Python is never touched.
+
+## What is deliberately unusual here
+
+- **Confidence is computed, not claimed.** The model cannot emit a confidence score at all: the
+  object it is allowed to return has no such field (`HypothesisDraft`). The number comes from a
+  rubric over the evidence set — see [ADR-0003](docs/adr/0003-deterministic-confidence-rubric.md).
+- **"I don't know" is a valid answer.** Abstaining is a first-class terminal state, and the eval
+  contract refuses to load without an abstain case.
+- **The exam is designed to catch a lucky guess.** Three of eight cases are distractors where the
+  obvious suspect is innocent; two are held out so prompt tuning cannot be scored against them.
+- **The human approves a hash, not a description.** See
+  [ADR-0004](docs/adr/0004-two-phase-approval.md).

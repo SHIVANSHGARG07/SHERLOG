@@ -280,4 +280,5 @@ Six weeks at D5's effort model. Each week's gate is a command, not an opinion.
 | 0.1 | 2026-12-05 | First draft. Locks D1–D10 from the pre-design brief; adds counter-metrics (abstain rate, distractor count), environment-driven risks K1/K2, and the P0/cut-ladder contract. |
 | 0.2 | 2026-12-05 | **D3 rewritten**: no paid LLM key exists, so the model becomes a replaceable adapter (free-tier hosted backend + local CPU fallback) rather than a fixed vendor. M3 now separates model time from rate-limit wait; M4 reports tokens as the portable cost metric. Q2 resolved, Q2b added. |
 | 0.3 | 2026-12-05 | Added **§8.1 Repo layout**: the Python side is one installable `src/sherlog/` package; separate processes and infra stay at the root. Resolves the pre-W0 brief's root-level `agent/` + `mcp/` proposal, which cannot be packaged. |
+| 0.4 | 2026-12-05 | **W0 closed.** Four ADRs in `docs/adr/`. `hld.md` / `lld.md` deliberately not created — folded into §8, `schemas.py` and the ADRs so one question has one authoritative source. |
 
