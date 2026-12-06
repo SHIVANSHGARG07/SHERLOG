@@ -401,6 +401,49 @@ MUTATING_ACTIONS = frozenset(
 # rollback. Every other mutating action must state how it is undone.
 ROLLBACK_REQUIRED = MUTATING_ACTIONS - {ActionName.RESTART_PODS}
 
+# Per-action argument models. "The model chooses, never composes" is only true if the
+# *arguments* are typed too — otherwise {"n": 10000} validates as a scale plan and the
+# closed catalog is closed in name only.
+MAX_REPLICAS = 6
+
+
+class RolloutUndoArgs(FrozenModel):
+    service: str = Field(min_length=1)
+    to_revision: int = Field(ge=1)
+
+
+class RestartPodsArgs(FrozenModel):
+    service: str = Field(min_length=1)
+
+
+class ScaleReplicasArgs(FrozenModel):
+    service: str = Field(min_length=1)
+    n: int = Field(ge=1, le=MAX_REPLICAS)
+
+
+class PatchConfigArgs(FrozenModel):
+    service: str = Field(min_length=1)
+    key: str = Field(min_length=1)
+    value: str
+
+
+ARGS_MODEL: dict[ActionName, type[FrozenModel]] = {
+    ActionName.ROLLOUT_UNDO: RolloutUndoArgs,
+    ActionName.RESTART_PODS: RestartPodsArgs,
+    ActionName.SCALE_REPLICAS: ScaleReplicasArgs,
+    ActionName.PATCH_CONFIG: PatchConfigArgs,
+}
+
+
+def _check_args(action: ActionName, args: dict[str, Any]) -> None:
+    """Strict per-action validation: missing, extra and out-of-range keys all raise."""
+    model = ARGS_MODEL.get(action)
+    if model is None:
+        if args:
+            raise ValueError(f"{action.value} takes no arguments")
+        return
+    model.model_validate(args)
+
 
 class VerifySpec(FrozenModel):
     query: str = Field(min_length=1)
@@ -412,6 +455,11 @@ class RollbackSpec(FrozenModel):
     action: ActionName
     args: dict[str, Any] = Field(default_factory=dict)
 
+    @model_validator(mode="after")
+    def _args_match_the_action(self) -> Self:
+        _check_args(self.action, self.args)
+        return self
+
 
 class RemediationPlan(FrozenModel):
     action: ActionName
@@ -421,6 +469,11 @@ class RemediationPlan(FrozenModel):
     blast_radius: str = Field(min_length=1, max_length=300)
     verify: VerifySpec | None = None
     rollback: RollbackSpec | None = None
+
+    @model_validator(mode="after")
+    def _args_match_the_action(self) -> Self:
+        _check_args(self.action, self.args)
+        return self
 
     @model_validator(mode="after")
     def _risk_cannot_be_negotiated(self) -> Self:

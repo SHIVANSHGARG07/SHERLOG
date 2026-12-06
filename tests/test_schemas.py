@@ -351,7 +351,7 @@ def test_noop_actions_must_not_carry_verify_or_rollback() -> None:
         blast_radius="none",
     )
     with pytest.raises(ValidationError, match="must not carry"):
-        plan(action=ActionName.ESCALATE, risk=Risk.NONE)
+        plan(action=ActionName.ESCALATE, risk=Risk.NONE, args={})
 
 
 def test_payload_hash_tracks_the_exact_args() -> None:
@@ -467,3 +467,61 @@ def test_full_report_round_trips() -> None:
     )
     assert report.root_cause is not None
     assert report.root_cause.evidence_ids == ["E4"]
+
+
+# --------------------------------------------------------------------------- #
+# Arguments are typed too — otherwise "never compose" is true in name only
+# --------------------------------------------------------------------------- #
+
+
+def scale_plan(**overrides: Any) -> RemediationPlan:
+    base: dict[str, Any] = {
+        "action": ActionName.SCALE_REPLICAS,
+        "args": {"service": "checkout-api", "n": 4},
+        "risk": Risk.LOW,
+        "expected_effect": "saturation drops below 80% within two minutes",
+        "blast_radius": "checkout-api only, 4 pods",
+        "verify": verify(),
+        "rollback": RollbackSpec(
+            action=ActionName.SCALE_REPLICAS, args={"service": "checkout-api", "n": 3}
+        ),
+    }
+    base.update(overrides)
+    return RemediationPlan(**base)
+
+
+def test_reasonable_args_are_accepted() -> None:
+    assert scale_plan().args["n"] == 4
+
+
+def test_scale_cannot_be_used_to_blast_the_cluster() -> None:
+    with pytest.raises(ValidationError):
+        scale_plan(args={"service": "checkout-api", "n": 10_000})
+
+
+def test_rollout_undo_without_a_revision_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        plan(args={"service": "checkout-api"})
+
+
+def test_extra_arguments_are_rejected() -> None:
+    with pytest.raises(ValidationError):
+        plan(args={"service": "checkout-api", "to_revision": 1, "namespace": "kube-system"})
+
+
+def test_rollback_arguments_are_validated_too() -> None:
+    with pytest.raises(ValidationError):
+        RollbackSpec(action=ActionName.ROLLOUT_UNDO, args={})
+    with pytest.raises(ValidationError):
+        RollbackSpec(action=ActionName.RESTART_PODS, args={"service": "checkout-api", "n": 3})
+
+
+def test_noop_actions_take_no_arguments() -> None:
+    with pytest.raises(ValidationError, match="takes no arguments"):
+        RemediationPlan(
+            action=ActionName.ESCALATE,
+            args={"service": "checkout-api"},
+            risk=Risk.NONE,
+            expected_effect="a human must decide here",
+            blast_radius="none",
+        )
