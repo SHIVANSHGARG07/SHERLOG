@@ -1,0 +1,73 @@
+# Alertmanager. In W1 it only has to accept the alert and expose it in its API —
+# routing to Slack/PagerDuty is deliberately cut (design §10 cut ladder: "Slack" goes
+# before anything that affects M1–M6). What W1 must prove is that HighErrorRate *fires*,
+# because W2's ingest path will be fed from this exact payload shape.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-config
+  namespace: sherlog
+data:
+  alertmanager.yml: |
+    route:
+      receiver: blackhole
+      group_by: [alertname, service]
+      group_wait: 5s
+      group_interval: 30s
+      repeat_interval: 1h
+    receivers:
+      - name: blackhole
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager
+  namespace: sherlog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alertmanager
+  template:
+    metadata:
+      labels:
+        app: alertmanager
+    spec:
+      containers:
+        - name: alertmanager
+          image: quay.io/prometheus/alertmanager:v0.28.0
+          args:
+            - --config.file=/etc/alertmanager/alertmanager.yml
+            - --storage.path=/alertmanager
+          ports:
+            - containerPort: 9093
+          readinessProbe:
+            httpGet: {path: /-/ready, port: 9093}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 128Mi}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alertmanager
+            - name: data
+              mountPath: /alertmanager
+      volumes:
+        - name: config
+          configMap:
+            name: alertmanager-config
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager
+  namespace: sherlog
+spec:
+  selector:
+    app: alertmanager
+  ports:
+    - port: 9093
+      targetPort: 9093

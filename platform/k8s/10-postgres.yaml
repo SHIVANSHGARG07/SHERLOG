@@ -1,0 +1,96 @@
+# Postgres for checkout-api. EmptyDir on purpose: the data plane is disposable, and a
+# PVC would make "did the fix work?" depend on state that survived the experiment.
+#
+# Pool gauges (db_pool_checked_out) are what F2 will need in W5; today the app only has
+# to prove it can hold a real pool, and /healthz reports `db: up` when it does.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: sherlog
+data:
+  init.sql: |
+    CREATE TABLE IF NOT EXISTS orders (
+      id          bigserial PRIMARY KEY,
+      item_id     text NOT NULL,
+      qty         integer NOT NULL,
+      total_cents integer NOT NULL,
+      created_at  timestamptz NOT NULL DEFAULT now()
+    );
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres-credentials
+  namespace: sherlog
+type: Opaque
+stringData:
+  # Local, disposable cluster. Not a credential in any environment that matters; kept in
+  # the manifest so `make up` needs no shell setup.
+  POSTGRES_PASSWORD: sherlog
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: sherlog
+  labels:
+    app: postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - name: POSTGRES_USER
+              value: sherlog
+            - name: POSTGRES_DB
+              value: checkout
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_PASSWORD
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "sherlog", "-d", "checkout"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: init
+          configMap:
+            name: postgres-init
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: sherlog
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

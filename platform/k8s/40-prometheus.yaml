@@ -1,0 +1,194 @@
+# Prometheus — the source of every `prom` field in design §8.2.
+#
+# Cardinality is controlled here rather than trusted: pod state and limits come from
+# kube-state-metrics / the kubelet, never from the app labelling itself. Scrape interval
+# is 15s and retention 48h because the incident window is compared against a 24h baseline
+# (design §8.2 cadence).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: sherlog
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+      external_labels:
+        cluster: sherlog
+        env: demo
+
+    alerting:
+      alertmanagers:
+        - static_configs:
+            - targets: ["alertmanager:9093"]
+
+    rule_files:
+      - /etc/prometheus/rules.yml
+
+    scrape_configs:
+      - job_name: prometheus
+        static_configs:
+          - targets: ["localhost:9090"]
+
+      # RED metrics straight from the app. `version` comes from the pod label, which is
+      # how a series is tied to a deploy — the app never labels itself by version.
+      - job_name: checkout-api
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [sherlog]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            regex: checkout-api
+            action: keep
+          - source_labels: [__meta_kubernetes_pod_container_port_number]
+            regex: "8000"
+            action: keep
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+          - source_labels: [__meta_kubernetes_pod_label_version]
+            target_label: version
+          - regex: __meta_kubernetes_pod_uid
+            action: labeldrop
+
+      # pod_health.restarts and .oom_kills.
+      - job_name: kube-state-metrics
+        static_configs:
+          - targets: ["kube-state-metrics:8080"]
+
+      # saturation.cpu_util / .mem_util. Read through the API server proxy so the pod
+      # needs no host access; the fraction is computed against the limits declared above.
+      - job_name: kubelet-cadvisor
+        scheme: https
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        tls_config:
+          insecure_skip_verify: true
+        kubernetes_sd_configs:
+          - role: node
+        relabel_configs:
+          - target_label: __address__
+            replacement: kubernetes.default.svc:443
+          - source_labels: [__meta_kubernetes_node_name]
+            regex: (.+)
+            target_label: __metrics_path__
+            replacement: /api/v1/nodes/${1}/proxy/metrics/cadvisor
+          - action: labelmap
+            regex: __meta_kubernetes_node_label_(.+)
+  rules.yml: |
+    groups:
+      - name: checkout-sli
+        interval: 15s
+        rules:
+          # The one alert v1 supports (design §5.1). Short `for` on purpose: a gate that
+          # needs five minutes to observe a fault is a gate nobody runs.
+          - alert: HighErrorRate
+            expr: |
+              (
+                sum(rate(http_requests_total{service="checkout-api",status=~"5.."}[2m]))
+                /
+                sum(rate(http_requests_total{service="checkout-api"}[2m]))
+              ) > 0.02
+            for: 30s
+            labels:
+              severity: critical
+              service: checkout-api
+            annotations:
+              summary: "checkout-api is failing {{ $value | humanizePercentage }} of requests"
+              description: "5xx ratio over 2m exceeded 2% for 30s. This is the alert Sherlog is paged by."
+          - record: sherlog:error_rate:ratio_rate5m
+            expr: |
+              sum(rate(http_requests_total{service="checkout-api",status=~"5.."}[5m]))
+              /
+              sum(rate(http_requests_total{service="checkout-api"}[5m]))
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+  namespace: sherlog
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sherlog-prometheus
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "nodes/proxy", "nodes/metrics", "services", "endpoints", "pods"]
+    verbs: ["get", "list", "watch"]
+  - nonResourceURLs: ["/metrics", "/metrics/cadvisor"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sherlog-prometheus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: sherlog-prometheus
+subjects:
+  - kind: ServiceAccount
+    name: prometheus
+    namespace: sherlog
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: sherlog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      serviceAccountName: prometheus
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.2.1
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time=48h
+            - --web.enable-lifecycle
+          ports:
+            - containerPort: 9090
+          readinessProbe:
+            httpGet: {path: /-/ready, port: 9090}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus
+            - name: data
+              mountPath: /prometheus
+      volumes:
+        - name: config
+          configMap:
+            name: prometheus-config
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: sherlog
+spec:
+  type: NodePort
+  selector:
+    app: prometheus
+  ports:
+    - port: 9090
+      targetPort: 9090
+      nodePort: 30900

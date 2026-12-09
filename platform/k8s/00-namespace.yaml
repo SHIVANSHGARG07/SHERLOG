@@ -1,0 +1,8 @@
+# Everything the victim needs lives in one namespace, so `make down` is a single delete
+# and the agent's W2 tooling has exactly one label selector to reason about.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sherlog
+  labels:
+    app.kubernetes.io/part-of: sherlog

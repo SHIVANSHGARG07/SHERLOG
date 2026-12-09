@@ -1,0 +1,33 @@
+# Traffic. Without requests there is no rate() to compute, and "error rate is 0" would be
+# indistinguishable from "nothing is happening" — which is the exact confusion the W1 gate
+# has to rule out (assertion 5 asserts rps > 0 *and* 5xx == 0 before any injection).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen
+  namespace: sherlog
+  labels:
+    app: loadgen
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: loadgen
+  template:
+    metadata:
+      labels:
+        app: loadgen
+    spec:
+      containers:
+        - name: loadgen
+          image: sherlog/checkout-api:dev
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "checkout_api.loadgen"]
+          env:
+            - name: TARGET
+              value: http://checkout-api:8000
+            - name: INTERVAL_S
+              value: "0.2"
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 128Mi}

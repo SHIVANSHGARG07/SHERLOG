@@ -1,0 +1,74 @@
+# checkout-api ×3 — the victim. Design §8: the git sha is carried by the *pod template*,
+# so a rollout is visible to the agent as a deployment event rather than as a rumour in
+# a Slack channel. `sherlog.io/git-sha` is what `DeployRecord.git_sha` reads (design §8.2).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-api
+  namespace: sherlog
+  labels:
+    app: checkout-api
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: checkout-api
+  template:
+    metadata:
+      labels:
+        app: checkout-api
+        # Prometheus copies this to the `version` label at scrape time (design §8.2
+        # rule 2), which is how a metric series is tied to a deploy.
+        version: a1b2c3d
+      annotations:
+        sherlog.io/git-sha: a1b2c3d4
+    spec:
+      containers:
+        - name: checkout-api
+          image: sherlog/checkout-api:dev
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: DATABASE_URL
+              value: postgresql://sherlog:sherlog@postgres:5432/checkout
+            - name: POOL_SIZE
+              value: "5"
+            # The F1 switch. `make inject FAULT=bad_deploy` flips this in a rolling
+            # update, so the bug always arrives attached to a deploy.
+            - name: FAULT
+              value: none
+            - name: GIT_SHA
+              value: a1b2c3d4
+            - name: VERSION
+              value: a1b2c3d
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            # Limits matter beyond scheduling: saturation.cpu_util and .mem_util are
+            # fractions of these, and F3 in W5 is an OOM against the memory limit.
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: checkout-api
+  namespace: sherlog
+  labels:
+    app: checkout-api
+spec:
+  selector:
+    app: checkout-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000

@@ -16,16 +16,17 @@ first *correct* action.
 
 | Phase | Scope | State |
 |---|---|---|
-| **W0** | Contracts: data model, eval contract, decisions | 🟡 4 / 5 — ADRs done, W1 next |
-| W1 | Victim system + observability + bad deploy | ⬜ |
+| **W0** | Contracts: data model, eval contract, fixture contract, decisions | ✅ 5 / 5 — `make check` green |
+| **W1** | Victim system + observability + bad deploy | 🟡 built — `make up` green; `make gate-w1` needs a clean run |
 | W2 | 4 MCP servers + record/replay | ⬜ |
 | W3 | Agent graph (F1 diagnosed from fixtures) | ⬜ |
 | W4 | Hypothesis loop + rubric + eval harness | ⬜ ← portfolio line |
 | W5 | Approval gate + execute + verify | ⬜ |
 | W6 | UI + report + demo | ⬜ |
 
-**No working system yet.** This repo currently contains the contracts the rest will be built
-against, and the tests that keep them honest.
+**No agent yet.** The victim runs: `make up` builds `checkout-api`, applies the stack on kind, and
+`make inject FAULT=bad_deploy` performs the bad rollout the F1 case is written against. What does not
+exist yet is the thing that diagnoses it.
 
 ## Documents
 

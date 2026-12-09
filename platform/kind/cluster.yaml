@@ -1,0 +1,48 @@
+# The W1 victim environment. Disposable by design — design §8: the data plane is
+# something the agent is allowed to break, so `make down` must always be safe.
+#
+# Why kind and not compose (D2): F3 is an OOMKill, and a container that fabricates k8s
+# events would make that case unreproducible. W1 only needs F1, but the cluster is the
+# thing W5 will need, so it is the thing we build.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: sherlog
+
+# K1, measured 2026-12-08 on the dev host: it runs **cgroup v1**, and the node image's
+# default systemd cgroup driver cannot create /sys/fs/cgroup/systemd/kubelet.slice, so
+# kubelet dies with "Failed to start ContainerManager ... has some missing paths" and
+# kubeadm init times out after ~90s. Forcing cgroupfs for kubelet *and* containerd (they
+# must agree) is what makes kind usable here. Without these two patches, `make up` fails
+# in a way that looks like a broken stack rather than a host limitation.
+kubeadmConfigPatches:
+  - |
+    kind: InitConfiguration
+    nodeRegistration:
+      kubeletExtraArgs:
+        cgroup-driver: cgroupfs
+  - |
+    kind: JoinConfiguration
+    nodeRegistration:
+      kubeletExtraArgs:
+        cgroup-driver: cgroupfs
+containerdConfigPatches:
+  - |
+    [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc.options]
+      SystemdCgroup = false
+
+nodes:
+  - role: control-plane
+    # NodePorts pinned to host ports so the three UI-ish surfaces are reachable without
+    # a port-forward that dies with the shell. Grafana gets 3001, not the conventional
+    # 3000: this host already runs something there, and a port collision is a start-up
+    # error that looks like a broken stack.
+    extraPortMappings:
+      - containerPort: 30300
+        hostPort: 3001
+        protocol: TCP
+      - containerPort: 30900
+        hostPort: 9090
+        protocol: TCP
+      - containerPort: 31000
+        hostPort: 3100
+        protocol: TCP

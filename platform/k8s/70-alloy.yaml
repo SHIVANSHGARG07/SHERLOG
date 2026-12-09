@@ -1,0 +1,153 @@
+# Grafana Alloy — ships pod logs to Loki. Promtail is *not* used: it reached EOL on
+# 2026-03-02 (design §12 Q4).
+#
+# Alloy parses the JSON line here instead of leaving it as prose, because a regex over
+# free text breaks the day somebody adds a word to a log line (design §8.2 rule 4).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alloy-config
+  namespace: sherlog
+data:
+  config.alloy: |
+    logging {
+      level  = "info"
+      format = "logfmt"
+    }
+
+    discovery.kubernetes "pods" {
+      role = "pod"
+
+      namespaces {
+        names = ["sherlog"]
+      }
+    }
+
+    discovery.relabel "checkout" {
+      targets = discovery.kubernetes.pods.targets
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_app"]
+        regex         = "checkout-api"
+        action        = "keep"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "namespace"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_version"]
+        target_label  = "version"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_container_name"]
+        target_label  = "container"
+      }
+    }
+
+    loki.source.kubernetes "checkout" {
+      targets    = discovery.relabel.checkout.output
+      forward_to = [loki.process.checkout.receiver]
+    }
+
+    // JSON is already the line format, so this stage only *promotes* two fields to
+    // labels. Fingerprint stays a label (bounded, stable); route/status stay in the body
+    // and are read with `| json` in LogQL — labels must not become high-cardinality.
+    loki.process "checkout" {
+      forward_to = [loki.write.default.receiver]
+
+      stage.json {
+        expressions = {
+          level       = "level",
+          fingerprint = "fingerprint",
+        }
+      }
+
+      stage.labels {
+        values = {
+          level       = "",
+          fingerprint = "",
+        }
+      }
+    }
+
+    loki.write "default" {
+      endpoint {
+        url = "http://loki:3100/loki/api/v1/push"
+      }
+    }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: alloy
+  namespace: sherlog
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sherlog-alloy
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "namespaces"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sherlog-alloy
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: sherlog-alloy
+subjects:
+  - kind: ServiceAccount
+    name: alloy
+    namespace: sherlog
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: alloy
+  namespace: sherlog
+spec:
+  selector:
+    matchLabels:
+      app: alloy
+  template:
+    metadata:
+      labels:
+        app: alloy
+    spec:
+      serviceAccountName: alloy
+      containers:
+        - name: alloy
+          image: grafana/alloy:v1.5.1
+          args:
+            - run
+            - /etc/alloy/config.alloy
+            - --server.http.listen-addr=0.0.0.0:12345
+            - --storage.path=/var/lib/alloy/data
+          ports:
+            - containerPort: 12345
+          resources:
+            requests: {cpu: 30m, memory: 128Mi}
+            limits: {cpu: 300m, memory: 384Mi}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alloy
+            - name: data
+              mountPath: /var/lib/alloy/data
+      volumes:
+        - name: config
+          configMap:
+            name: alloy-config
+        - name: data
+          emptyDir: {}

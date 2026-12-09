@@ -1,0 +1,181 @@
+# Grafana — the "Grafana goes red" half of the W1 gate.
+#
+# Provisioned as code, with no dashboard clicked into existence: a panel that only exists
+# in a running container is not evidence, and it disappears with the cluster (design D2 —
+# the data plane is disposable).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources
+  namespace: sherlog
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        uid: prometheus
+        access: proxy
+        url: http://prometheus:9090
+        isDefault: true
+        jsonData:
+          timeInterval: 15s
+      - name: Loki
+        type: loki
+        uid: loki
+        access: proxy
+        url: http://loki:3100
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-provider
+  namespace: sherlog
+data:
+  provider.yaml: |
+    apiVersion: 1
+    providers:
+      - name: sherlog
+        folder: Sherlog
+        type: file
+        options:
+          path: /var/lib/grafana/dashboards
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-checkout
+  namespace: sherlog
+data:
+  checkout.json: |
+    {
+      "uid": "sherlog-w1",
+      "title": "checkout-api — W1",
+      "timezone": "utc",
+      "schemaVersion": 39,
+      "refresh": "10s",
+      "time": {"from": "now-30m", "to": "now"},
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "5xx ratio (the alert)",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "percentunit", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.02}]}}, "overrides": []},
+          "targets": [
+            {"refId": "A", "expr": "sum(rate(http_requests_total{service=\"checkout-api\",status=~\"5..\"}[2m])) / sum(rate(http_requests_total{service=\"checkout-api\"}[2m]))", "legendFormat": "5xx ratio"}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Request rate by status",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+          "targets": [
+            {"refId": "A", "expr": "sum by (status) (rate(http_requests_total{service=\"checkout-api\"}[1m]))", "legendFormat": "{{status}}"}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "p99 latency",
+          "gridPos": {"h": 8, "w": 8, "x": 0, "y": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+          "targets": [
+            {"refId": "A", "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout-api\"}[5m])))", "legendFormat": "p99"}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "DB pool saturation (F2's signal, exposed early)",
+          "gridPos": {"h": 8, "w": 8, "x": 8, "y": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+          "targets": [
+            {"refId": "A", "expr": "max(db_pool_checked_out{service=\"checkout-api\"})", "legendFormat": "checked out"},
+            {"refId": "B", "expr": "max(db_pool_size{service=\"checkout-api\"})", "legendFormat": "size"}
+          ]
+        },
+        {
+          "type": "logs",
+          "title": "checkout-api errors (fingerprinted)",
+          "gridPos": {"h": 9, "w": 16, "x": 0, "y": 16},
+          "datasource": {"type": "loki", "uid": "loki"},
+          "options": {"showTime": true, "wrapLogMessage": true, "sortOrder": "Descending"},
+          "targets": [
+            {"refId": "A", "expr": "{namespace=\"sherlog\", level=\"error\"} | json"}
+          ]
+        }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: sherlog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      securityContext:
+        fsGroup: 472
+      containers:
+        - name: grafana
+          image: grafana/grafana:11.4.0
+          env:
+            - name: GF_AUTH_ANONYMOUS_ENABLED
+              value: "true"
+            - name: GF_AUTH_ANONYMOUS_ORG_ROLE
+              value: Admin
+            - name: GF_AUTH_DISABLE_LOGIN_FORM
+              value: "true"
+            - name: GF_USERS_DEFAULT_THEME
+              value: dark
+          ports:
+            - containerPort: 3000
+          readinessProbe:
+            httpGet: {path: /api/health, port: 3000}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 192Mi}
+            limits: {cpu: 300m, memory: 512Mi}
+          volumeMounts:
+            - name: datasources
+              mountPath: /etc/grafana/provisioning/datasources
+            - name: dashboard-provider
+              mountPath: /etc/grafana/provisioning/dashboards
+            - name: dashboard-checkout
+              mountPath: /var/lib/grafana/dashboards
+      volumes:
+        - name: datasources
+          configMap:
+            name: grafana-datasources
+        - name: dashboard-provider
+          configMap:
+            name: grafana-dashboard-provider
+        - name: dashboard-checkout
+          configMap:
+            name: grafana-dashboard-checkout
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: sherlog
+spec:
+  type: NodePort
+  selector:
+    app: grafana
+  ports:
+    - port: 3000
+      targetPort: 3000
+      nodePort: 30300

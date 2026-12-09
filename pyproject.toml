@@ -4,8 +4,13 @@ version = "0.1.0"
 description = "Incident triage agent: alert -> evidence-backed RCA -> approval -> execute -> verify"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.115",
+    "prometheus-client>=0.21",
+    "psycopg-pool>=3.2",
+    "psycopg[binary]>=3.2",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.4",
+    "uvicorn>=0.32",
 ]
 
 [dependency-groups]
@@ -14,6 +19,7 @@ dev = [
   "ruff>=0.7",
   "mypy>=1.12",
   "types-pyyaml>=6.0.12.20261122",
+  "httpx>=0.27",
 ]
 
 [build-system]
@@ -23,7 +29,9 @@ build-backend = "hatchling.build"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests"]
+# apps/demo-app is a separate process (design §8.1), but it is still our code: it gets
+# the same lint as the product, otherwise the victim rots quietly.
+src = ["src", "tests", "apps/demo-app", "apps/fault-injector"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "ARG", "RET"]
@@ -32,8 +40,14 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "ARG", "RET"]
 python_version = "3.12"
 strict = true
 warn_unreachable = true
-files = ["src", "tests"]
+files = ["src", "tests", "apps/demo-app"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+pythonpath = ["apps/demo-app"]
+# `w1` tests need a live cluster, so they are deselected here and run only by
+# `make gate-w1`. A skip would be a silent pass; deselection is visible.
+addopts = "-q -m 'not w1'"
+markers = [
+  "w1: requires the live W1 stack — run via `make gate-w1`",
+]

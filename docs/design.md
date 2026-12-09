@@ -192,10 +192,10 @@ sherlog/
     remediation/        # W5 action executors + policy engine
     llm/                # W3 provider adapters (free tier | ollama | anthropic)
     mcp/                # W2 servers, run as `python -m sherlog.mcp.<name>`
-  service/              # W1 agent-service: FastAPI + Postgres models + Alembic (own process)
-  apps/demo-app/        # W1 checkout-api + Dockerfile (own image)
-  apps/fault-injector/  # W1 inject/heal CLI
-  platform/             # W1 kind/, prometheus/, loki/, alloy/, grafana/, alertmanager/
+  service/              # W3 agent-service: FastAPI host for the graph (own process)
+  apps/demo-app/        # W1 ✅ checkout-api: RED + pool gauges, JSON logs, F1 switch
+  apps/fault-injector/  # W1 ✅ inject/heal — a real rollout, not a flag on a live pod
+  platform/             # W1 ✅ kind/cluster.yaml + k8s/ manifests (see note below)
   ui/                   # W6 Streamlit approval screen
   fixtures/             # W2 recorded incidents — committed, they are the test corpus
   evals/cases.yaml      # W0 ✅ the exam (data, so it stays outside the package)
@@ -213,6 +213,54 @@ sherlog/
 
 The brief's other goal — *"point Claude Desktop at the MCP servers"* — is unaffected: the servers are
 still thin, standalone processes; the source layout only changes how they are launched.
+
+**Why `platform/` is one `k8s/` directory and not one directory per tool.** A per-tool folder
+(`platform/prometheus/`, `platform/loki/`, …) implies per-tool packaging — helm charts, values
+files — which v1 does not have and does not need. Plain manifests applied in filename order by a
+single `kubectl apply -f platform/k8s/` is what makes `make up` idempotent, and each file names the
+§8.2 field it exists to produce, so "which file do I edit to change this number?" has one answer.
+
+**Why `service/` moved from W1 to W3.** §8.1 originally tagged it W1, but §10's W1 gate says nothing
+about an agent service, and an empty FastAPI shell has no gate to pass — it would be a file that
+exists rather than a claim that is proven. It appears when there is a graph to host.
+
+### 8.2 W1 telemetry contract — frozen (resolves Q6, Q4)
+
+Every `SignalPacket` field needs exactly one source, or the packet can only be built by guessing. This
+table is that mapping; the right-hand column is what W1 has to actually emit.
+
+| `SignalPacket` field | Source | Query target | Emitted by |
+|---|---|---|---|
+| `sli.error_rate` | prom | `rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m])` | checkout-api |
+| `sli.latency_p99_ms` | prom | `histogram_quantile(0.99, … http_request_duration_seconds_bucket)` | checkout-api |
+| `sli.rps` | prom | `rate(http_requests_total[1m])` | checkout-api |
+| `saturation.pool_checked_out` | prom | `db_pool_checked_out{service="checkout-api"}` | checkout-api — F2's only signal |
+| `saturation.pool_size` | prom | `db_pool_size{service="checkout-api"}` | checkout-api |
+| `saturation.cpu_util` | prom | `container_cpu_usage_seconds_total` ÷ its limit | cAdvisor |
+| `saturation.mem_util` | prom | `container_memory_working_set_bytes` ÷ its limit | cAdvisor |
+| `pod_health.restarts` | prom | `kube_pod_container_status_restarts_total` | kube-state-metrics |
+| `pod_health.oom_kills` | prom | `kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}` | kube-state-metrics |
+| `recent_deploys[].git_sha` | k8s | pod-template annotation `sherlog.io/git-sha` | fault-injector / deploy |
+| `recent_deploys[].revision` | k8s | annotation `deployment.kubernetes.io/revision` | Kubernetes |
+| `error_fingerprints[]` | loki | one JSON line per failed request, `fingerprint` field | checkout-api |
+
+Five rules keep it from drifting:
+
+1. **Metric names are the app's public API.** They live in one module (`checkout_api/metrics.py`) and a
+   test asserts every name in this table is emitted. Renaming one is a design change, not a refactor.
+2. **The app never labels by pod or version.** Prometheus attaches `pod`, `namespace` and `version` at
+   scrape time. App-side labels stay low-cardinality: `service`, `route`, `method`, `status`.
+3. **A fingerprint is stable and low-cardinality** — `ExceptionType:function:normalised-message`, with
+   digits and ids collapsed, ≤200 chars, matching `ErrorFingerprint`. Free-text messages would make the
+   packet's window-vs-baseline diff meaningless.
+4. **Logs are JSON on stdout**, one object per request, so Alloy parses fields instead of regexing
+   prose: `ts, level, service, version, git_sha, route, method, status, duration_ms, fingerprint, exc`.
+5. **Metrics are named for what they measure, not for the fault.** `db_pool_checked_out` ships in W1 and
+   sits near zero until F2 in W5 — that is Q6's point: expose early so the contract never changes later.
+
+**Cadence (Q4):** Prometheus scrape **15s**, retention **48h** (a 24h baseline plus the incident window
+with headroom); Loki retention **24h**. These are query-window requirements, not tuning knobs — a 1h
+retention cannot answer "what changed since yesterday".
 
 ---
 
@@ -269,8 +317,8 @@ Six weeks at D5's effort model. Each week's gate is a command, not an opinion.
 | Q2 | ~~Anthropic API key?~~ **Answered 2026-12-05: no paid key.** Resolved by D3: free-tier backend + provider layer; eval report must label `model_backend`. Remaining sub-question: which free tier (Gemini vs Groq) — decide by measuring real quota at W3 | W3 | Shivansh (signup is free, no card) |
 | Q2b | Free-tier quota headroom: one incident ≈ 15–25k tokens. If the chosen tier caps tokens/min below that, an incident will straddle minutes. Accept (honest M3 reporting) or pace the loop? | W3 | Build-time check |
 | Q3 | Permission to install `uv` + `git init` this repo | Before W0 step 0 | Shivansh |
-| Q4 | Loki retention & scrape interval — do we keep a 24h baseline locally? (Log shipping is **Grafana Alloy**, not Promtail: Promtail reached EOL on 2026-03-02) | Before W1 | Build-time check |
-| Q6 | W1 telemetry contract: every deployment carries a `git-sha` annotation and `version` pod label, `/metrics` exports both RED and pool gauges (pool gauges unused until F2 in W5 — expose early so the contract doesn't change later) | Before W1 code | Build-time check |
+| Q4 | ~~Loki retention & scrape interval~~ **Answered 2026-12-08: §8.2** — scrape 15s, Prom retention 48h, Loki 24h. (Shipping is **Grafana Alloy**: Promtail reached EOL 2026-03-02) | W1 | Resolved |
+| Q6 | ~~W1 telemetry contract~~ **Answered 2026-12-08: §8.2** — the field → query table, plus the `git-sha` annotation, `version` pod label, and RED + pool gauges from W1 | W1 | Resolved |
 | Q5 | Is `docs/eval-report.md` public (repo) or portfolio-page only? Decides how blunt the failure section can be | W4 | Shivansh |
 
 ---
@@ -284,4 +332,6 @@ Six weeks at D5's effort model. Each week's gate is a command, not an opinion.
 | 0.3 | 2026-12-05 | Added **§8.1 Repo layout**: the Python side is one installable `src/sherlog/` package; separate processes and infra stay at the root. Resolves the pre-W0 brief's root-level `agent/` + `mcp/` proposal, which cannot be packaged. |
 | 0.4 | 2026-12-05 | Four ADRs in `docs/adr/`. `hld.md` / `lld.md` deliberately not created — folded into §8, `schemas.py` and the ADRs so one question has one authoritative source. |
 | 0.5 | 2026-12-05 | Added the **fixture contract** (`src/sherlog/fixtures.py` + `fixtures/`): `bundle.json` = meta + incident + every recorded call. R12/M6 were promises without a format. Line 5 corrected to match the fold recorded in v0.4. |
+| 0.6 | 2026-12-08 | Added **§8.2 W1 telemetry contract**: every `SignalPacket` field mapped to exactly one query, with scrape 15s and retention. Resolves Q4/Q6 before W1 code, so the app, the Prometheus rules and W2's metrics server cannot drift apart. |
+| 0.7 | 2026-12-08 | **W1 built.** `apps/demo-app` (RED + pool gauges, JSON logs, F1 switch), `apps/fault-injector` (a real rollout carrying a new `git-sha`), `platform/` (kind + Prometheus + Alertmanager + Loki + Alloy + Grafana + kube-state-metrics), and a 7-assertion `make gate-w1`. §8.1 corrected where W1 landed differently: `platform/` is one `k8s/` dir of plain manifests, and `service/` moves to W3 — an empty shell has no gate. |
 
