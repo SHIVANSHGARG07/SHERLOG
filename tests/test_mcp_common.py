@@ -11,7 +11,6 @@ from __future__ import annotations
 import pytest
 
 from sherlog.mcp.common import (
-    DEFAULT_MAX_CALLS,
     MAX_SUMMARY,
     Gateway,
     ToolBudgetExceeded,
@@ -23,8 +22,14 @@ from sherlog.schemas import MAX_ROWS, Source, ToolResult
 ROWS = [{"line": f"event {i}"} for i in range(120)]
 
 
-def envelope(gateway: Gateway, *, rows: list[dict[str, str]] | None = None, tool: str = "query_logs",
-             total: int | None = None, summary: str = "12 events matched") -> ToolResult:
+def envelope(
+    gateway: Gateway,
+    *,
+    rows: list[dict[str, str]] | None = None,
+    tool: str = "query_logs",
+    total: int | None = None,
+    summary: str = "12 events matched",
+) -> ToolResult:
     return gateway.envelope(
         tool=tool,
         args={"q": "SELECT"},
@@ -61,7 +66,7 @@ def test_credentials_are_redacted_in_summaries_and_rows() -> None:
     result = gateway.envelope(
         tool="query_logs",
         args={"q": "SELECT"},
-        query="{service=\"checkout-api\"}",
+        query='{service="checkout-api"}',
         rows=[{"line": "connecting with password=hunter2 to db"}],
         total_matches=1,
         duration_ms=3,
