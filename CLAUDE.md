@@ -39,3 +39,17 @@ the rules that are easiest to break by accident, and the ones a reviewer would h
 - Don't tune on the scoreboard — two eval cases are held out (D10).
 - When a fault disappears without explanation, find the cause. Masking it with a retry or a wider
   timeout turns a real signal into noise.
+
+## Attribution
+
+Work produced with an AI agent says so, in the commit itself — `git log` is the audit trail, and a
+claim about who wrote what should be checkable without asking:
+
+```
+Co-Authored-By: Claude <81847+claude@users.noreply.github.com>
+```
+
+The trailer is added when the agent wrote the code and a human reviewed it. A commit where the
+human made the decision and the agent only typed does not need it; a commit the agent did not
+touch must not carry it. That distinction is the point — an attribution that appears everywhere
+means nothing.
