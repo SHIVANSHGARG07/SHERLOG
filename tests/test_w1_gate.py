@@ -87,9 +87,33 @@ def five_xx_last_minute() -> float:
     return promql('sum(increase(http_requests_total{service="checkout-api",status=~"5.."}[1m]))')
 
 
+def alerting(state: str) -> set[str]:
+    """Alert names Prometheus currently reports in a given state."""
+    payload = httpx.get(f"{PROM}/api/v1/alerts", timeout=15.0).json()
+    return {
+        str(alert["labels"].get("alertname"))
+        for alert in payload["data"]["alerts"]
+        if alert["state"] == state
+    }
+
+
 # --------------------------------------------------------------------------- #
 # 1-5: the healthy system
 # --------------------------------------------------------------------------- #
+
+
+@pytest.fixture(scope="module", autouse=True)
+def clean_baseline() -> Iterator[None]:
+    """The gate owns the fault lifecycle, so it starts from "no fault".
+
+    An interrupted run can leave F1 injected. Without this, test 05 fails on a dirty
+    baseline and tests 06-07 pass for the wrong reason -- 5xx was already there. Healing
+    first is not hiding a fault: it puts the system in the state the assertions then have
+    to prove it can leave.
+    """
+
+    injector("heal")
+    yield
 
 
 def test_01_three_ready_pods_carry_a_git_sha() -> None:
@@ -140,7 +164,9 @@ def test_05_traffic_flows_and_the_baseline_is_clean() -> None:
         120,
         "rps > 1",
     )
-    assert error_ratio() == 0, "5xx before any injection — the baseline is already dirty"
+    # The ratio is a 2m rate, so a fault healed a minute ago is still inside the window.
+    # Wait for the window to drain; if it never drains, the baseline really is dirty.
+    wait_until(lambda: error_ratio() == 0, 240, "clean 5xx baseline")
 
 
 # --------------------------------------------------------------------------- #
@@ -160,11 +186,10 @@ def f1() -> Iterator[None]:
 @pytest.mark.usefixtures("f1")
 def test_06_f1_raises_the_error_rate_and_fires_the_alert() -> None:
     wait_until(lambda: error_ratio() > 0.02, 300, "5xx ratio above 2%")
-    alerts: list[dict[str, Any]] = httpx.get(f"{PROM}/api/v1/alerts", timeout=15.0).json()["data"][
-        "alerts"
-    ]
-    firing = {a["labels"].get("alertname") for a in alerts if a["state"] == "firing"}
-    assert "HighErrorRate" in firing, f"alert did not fire; firing={firing}"
+    # Crossing the threshold is not the same event as the alert firing: the rule has
+    # `for: 30s`. Asserting once, right after the ratio moves, races that duration --
+    # so wait for the state transition instead.
+    wait_until(lambda: "HighErrorRate" in alerting("firing"), 180, "HighErrorRate firing")
 
 
 @pytest.mark.usefixtures("f1")
