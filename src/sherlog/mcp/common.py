@@ -26,7 +26,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any, Final
+from typing import Any, Final, Protocol
 
 from sherlog.schemas import MAX_ROWS, Source, ToolResult, UtcDatetime
 
@@ -72,14 +72,52 @@ class Call:
     cached: bool
 
 
+class Journal(Protocol):
+    """Where envelopes come from when a run is recorded or replayed (D9).
+
+    Implemented in `sherlog.mcp.journal`, declared here structurally so the dependency runs
+    one way: journal -> common. The Gateway must not import the recording layer.
+    """
+
+    def lookup(self, tool: str, args: dict[str, Any], /) -> tuple[ToolResult, bool] | None: ...
+
+    def record(
+        self, tool: str, args: dict[str, Any], result: ToolResult, cached: bool, /
+    ) -> None: ...
+
+
 @dataclass
 class Gateway:
     """Per-run state. One instance per investigation, never shared between incidents."""
 
     source: Source
     max_calls: int = DEFAULT_MAX_CALLS
+    journal: Journal | None = None
     _cache: dict[str, ToolResult] = field(default_factory=dict, repr=False)
     _calls: list[Call] = field(default_factory=list, repr=False)
+
+    def _serve(self, tool: str, args: dict[str, Any]) -> ToolResult | None:
+        """A recorded answer, if this run is a replay. None means "compute it live"."""
+        if self.journal is None:
+            return None
+        recorded = self.journal.lookup(tool, args)
+        if recorded is None:
+            return None
+        # The budget holds in replay too: a 40-call fixture must not bypass M9 silently.
+        if self.spent >= self.max_calls:
+            raise ToolBudgetExceeded(
+                f"{tool}: replaying call {self.spent + 1} exceeds the {self.max_calls}-call "
+                "budget (M9)"
+            )
+        result, cached = recorded
+        self._calls.append(Call(tool=tool, args=args, cached=cached))
+        return result
+
+    def _write_down(
+        self, tool: str, args: dict[str, Any], result: ToolResult, *, cached: bool
+    ) -> None:
+        if self.journal is not None:
+            self.journal.record(tool, args, result, cached)
 
     @property
     def calls(self) -> Sequence[Call]:
@@ -112,9 +150,18 @@ class Gateway:
             raise ValueError(f"summary is {len(summary)} chars, budget is {MAX_SUMMARY}")
 
         key = cache_key(tool, args)
+
+        # A replay answers from the fixture and never reaches a backend (M6). Validation
+        # above still runs: a server that writes an oversized summary is a bug in either
+        # mode, and silently passing it only in replay would hide it exactly where it counts.
+        replayed = self._serve(tool, args)
+        if replayed is not None:
+            return replayed
+
         previous = self._cache.get(key)
         if previous is not None:
             self._calls.append(Call(tool=tool, args=args, cached=True))
+            self._write_down(tool, args, previous, cached=True)
             return previous
 
         if self.spent >= self.max_calls:
@@ -135,6 +182,7 @@ class Gateway:
         )
         self._cache[key] = result
         self._calls.append(Call(tool=tool, args=args, cached=False))
+        self._write_down(tool, args, result, cached=False)
         return result
 
 

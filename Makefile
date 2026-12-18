@@ -68,8 +68,8 @@ gate-w1: ## [W1] the 7-assertion W1 gate (needs `make up`)
 record: ## [W2] record a live run into fixtures/: make record ID=f1
 	@echo "FAIL: 'make record' lands in W2 — not implemented yet." >&2; exit 1
 
-replay: ## [W2] replay a recorded incident: make replay ID=f1
-	@echo "FAIL: 'make replay' lands in W2 — not implemented yet." >&2; exit 1
+replay: ## [W2] replay a recorded incident offline: make replay ID=f1-demo
+	@$(UV) run python -m sherlog.mcp.journal fixtures/$(or $(ID),f1-demo)
 
 eval: ## [W4] run the 8-case suite offline (replay)
 	@echo "FAIL: 'make eval' lands in W4 — not implemented yet." >&2; exit 1
