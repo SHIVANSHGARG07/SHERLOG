@@ -27,13 +27,16 @@ _GATEWAY = Gateway(source=Source.LOKI)
 
 
 def query_logs(gateway: Gateway, selector: str, minutes: int = 30, limit: int = 50) -> ToolResult:
+    args = {"selector": selector, "minutes": minutes, "limit": limit}
+    if (replayed := gateway.replay("query_logs", args)) is not None:
+        return replayed
     started = time.monotonic()
     end = time.time()
     fetched = backends.loki_lines(selector, end - minutes * 60, end, min(limit, MAX_LIMIT))
     rows = fetched[: min(limit, MAX_LIMIT)]
     return gateway.envelope(
         tool="query_logs",
-        args={"selector": selector, "minutes": minutes, "limit": limit},
+        args=args,
         query=selector,
         rows=rows,
         total_matches=len(fetched),
@@ -44,6 +47,9 @@ def query_logs(gateway: Gateway, selector: str, minutes: int = 30, limit: int = 
 
 def error_fingerprints(gateway: Gateway, selector: str, minutes: int = 30) -> ToolResult:
     """Counts per `fingerprint` field. A fingerprint that is new in the window is the signal."""
+    args = {"selector": selector, "minutes": minutes}
+    if (replayed := gateway.replay("error_fingerprints", args)) is not None:
+        return replayed
     started = time.monotonic()
     end = time.time()
     fetched = backends.loki_lines(selector, end - minutes * 60, end, MAX_LIMIT)
@@ -65,7 +71,7 @@ def error_fingerprints(gateway: Gateway, selector: str, minutes: int = 30) -> To
     rows = sorted(counts.values(), key=lambda e: int(e["count"]), reverse=True)
     return gateway.envelope(
         tool="error_fingerprints",
-        args={"selector": selector, "minutes": minutes},
+        args=args,
         query=selector,
         rows=rows,
         total_matches=len(rows),

@@ -96,8 +96,14 @@ class Gateway:
     _cache: dict[str, ToolResult] = field(default_factory=dict, repr=False)
     _calls: list[Call] = field(default_factory=list, repr=False)
 
-    def _serve(self, tool: str, args: dict[str, Any]) -> ToolResult | None:
-        """A recorded answer, if this run is a replay. None means "compute it live"."""
+    def replay(self, tool: str, args: dict[str, Any]) -> ToolResult | None:
+        """A recorded answer, checked *before* any backend is touched. None means live.
+
+        It has to be before the fetch, not when building the envelope: checking inside
+        `envelope` still let the tool hit Loki/Prometheus first. Locally the stack was up,
+        so the tests passed; in CI there is no Loki and the "offline" replay failed with
+        ConnectionRefused. The journal sits at the top of the call or it is decoration.
+        """
         if self.journal is None:
             return None
         recorded = self.journal.lookup(tool, args)
@@ -150,13 +156,6 @@ class Gateway:
             raise ValueError(f"summary is {len(summary)} chars, budget is {MAX_SUMMARY}")
 
         key = cache_key(tool, args)
-
-        # A replay answers from the fixture and never reaches a backend (M6). Validation
-        # above still runs: a server that writes an oversized summary is a bug in either
-        # mode, and silently passing it only in replay would hide it exactly where it counts.
-        replayed = self._serve(tool, args)
-        if replayed is not None:
-            return replayed
 
         previous = self._cache.get(key)
         if previous is not None:

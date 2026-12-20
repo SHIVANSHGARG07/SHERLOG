@@ -52,45 +52,40 @@ def test_a_call_the_fixture_does_not_have_raises_instead_of_going_live(replay: R
         replay.lookup("query_logs", {"selector": "{app=never-recorded}"})
 
 
-def test_the_gateway_serves_a_replay_rather_than_computing(replay: Replay) -> None:
+def test_the_gateway_serves_a_replay_before_any_backend_is_touched(replay: Replay) -> None:
     call = replay.calls[0]
     gateway = Gateway(source=Source.LOKI, journal=replay)
-    result = gateway.envelope(
-        tool=call.tool,
-        args=call.args,
-        query="ignored in replay",
-        rows=[{"line": "this row must not be used"}],
-        total_matches=99,
-        duration_ms=1,
-        summary="live summary that must not be used",
-    )
+    result = gateway.replay(call.tool, call.args)
+    assert result is not None
     assert result == call.result
     assert [c.cached for c in gateway.calls] == [call.cached]
+
+
+def test_an_envelope_built_under_replay_refuses_to_write_into_the_recording(
+    replay: Replay,
+) -> None:
+    """A tool that forgot the replay check must fail loudly here, never hit the network."""
+    call = replay.calls[0]
+    gateway = Gateway(source=Source.LOKI, journal=replay)
+    with pytest.raises(RuntimeError, match="never writes"):
+        gateway.envelope(
+            tool=call.tool,
+            args=call.args,
+            query="q",
+            rows=[{"line": "fetched live by mistake"}],
+            total_matches=1,
+            duration_ms=0,
+            summary="computed live during replay",
+        )
 
 
 def test_replay_still_respects_the_call_budget(replay: Replay) -> None:
     """M9 must not be bypassable by having recorded a long run."""
     gateway = Gateway(source=Source.LOKI, max_calls=1, journal=replay)
     first, second = replay.calls[0], replay.calls[1]
-    gateway.envelope(
-        tool=first.tool,
-        args=first.args,
-        query="q",
-        rows=[],
-        total_matches=0,
-        duration_ms=0,
-        summary="first",
-    )
+    assert gateway.replay(first.tool, first.args) is not None
     with pytest.raises(ToolBudgetExceeded, match="M9"):
-        gateway.envelope(
-            tool=second.tool,
-            args=second.args,
-            query="q",
-            rows=[],
-            total_matches=0,
-            duration_ms=0,
-            summary="second",
-        )
+        gateway.replay(second.tool, second.args)
 
 
 def test_a_replay_refuses_to_write(replay: Replay) -> None:

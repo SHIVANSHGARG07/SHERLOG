@@ -27,11 +27,14 @@ _GATEWAY = Gateway(source=Source.PROM)
 
 
 def instant(gateway: Gateway, query: str) -> ToolResult:
+    args = {"query": query}
+    if (replayed := gateway.replay("instant_query", args)) is not None:
+        return replayed
     started = time.monotonic()
     rows = backends.prom_instant(query)
     return gateway.envelope(
         tool="instant_query",
-        args={"query": query},
+        args=args,
         query=query,
         rows=rows,
         total_matches=len(rows),
@@ -41,13 +44,16 @@ def instant(gateway: Gateway, query: str) -> ToolResult:
 
 
 def range_query(gateway: Gateway, query: str, minutes: int = 30, step_s: int = 30) -> ToolResult:
+    args = {"query": query, "minutes": minutes, "step_s": step_s}
+    if (replayed := gateway.replay("range_query", args)) is not None:
+        return replayed
     started = time.monotonic()
     end = time.time()
     span = min(minutes, MAX_MINUTES) * 60
     rows = backends.prom_range(query, end - span, end, min(step_s, MAX_STEP_S))
     return gateway.envelope(
         tool="range_query",
-        args={"query": query, "minutes": minutes, "step_s": step_s},
+        args=args,
         query=query,
         rows=rows,
         total_matches=len(rows),

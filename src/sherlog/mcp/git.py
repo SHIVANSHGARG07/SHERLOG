@@ -28,6 +28,9 @@ _GATEWAY = Gateway(source=Source.GIT)
 
 
 def recent_commits(gateway: Gateway, limit: int = 10) -> ToolResult:
+    args = {"limit": limit}
+    if (replayed := gateway.replay("recent_commits", args)) is not None:
+        return replayed
     started = time.monotonic()
     count = min(limit, MAX_LIMIT)
     out = backends.git(
@@ -38,7 +41,7 @@ def recent_commits(gateway: Gateway, limit: int = 10) -> ToolResult:
     rows = [row for row in (_parse_log_line(line) for line in out.splitlines()) if row]
     return gateway.envelope(
         tool="recent_commits",
-        args={"limit": limit},
+        args=args,
         query=f"git log -n{count}",
         rows=rows,
         total_matches=len(rows),
@@ -48,6 +51,9 @@ def recent_commits(gateway: Gateway, limit: int = 10) -> ToolResult:
 
 
 def show_commit(gateway: Gateway, sha: str) -> ToolResult:
+    args = {"sha": sha}
+    if (replayed := gateway.replay("show_commit", args)) is not None:
+        return replayed
     started = time.monotonic()
     stat = backends.git("show", "--stat", "--format=%h %s%n%aI", sha)
     lines = [line for line in stat.splitlines() if line.strip()]
@@ -55,7 +61,7 @@ def show_commit(gateway: Gateway, sha: str) -> ToolResult:
     changed = [line for line in lines if "|" in line]
     return gateway.envelope(
         tool="show_commit",
-        args={"sha": sha},
+        args=args,
         query=f"git show --stat {sha}",
         rows=rows,
         total_matches=len(lines),

@@ -27,13 +27,16 @@ _GATEWAY = Gateway(source=Source.K8S)
 
 
 def list_pods(gateway: Gateway, service: str) -> ToolResult:
+    args = {"service": service}
+    if (replayed := gateway.replay("list_pods", args)) is not None:
+        return replayed
     started = time.monotonic()
     payload = backends.kubectl_json("get", "pods", "-l", f"app={service}")
     rows = [_pod_row(item) for item in payload.get("items", [])]
     oom = sum(1 for row in rows if row["last_reason"] == "OOMKilled")
     return gateway.envelope(
         tool="list_pods",
-        args={"service": service},
+        args=args,
         query=f"get pods -l app={service}",
         rows=rows,
         total_matches=len(rows),
@@ -44,6 +47,9 @@ def list_pods(gateway: Gateway, service: str) -> ToolResult:
 
 
 def recent_rollouts(gateway: Gateway, service: str) -> ToolResult:
+    args = {"service": service}
+    if (replayed := gateway.replay("recent_rollouts", args)) is not None:
+        return replayed
     started = time.monotonic()
     deployment = backends.kubectl_json("get", "deployment", service)
     meta = deployment.get("metadata", {})
@@ -61,7 +67,7 @@ def recent_rollouts(gateway: Gateway, service: str) -> ToolResult:
     }
     return gateway.envelope(
         tool="recent_rollouts",
-        args={"service": service},
+        args=args,
         query=f"get deployment {service}",
         rows=[row],
         total_matches=1,
