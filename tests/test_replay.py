@@ -8,13 +8,14 @@ a Recorder misses everything, a Replay raises.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from sherlog.fixtures import load_bundle, save_bundle
 from sherlog.mcp.common import Gateway, ToolBudgetExceeded
-from sherlog.mcp.journal import MissingRecording, Recorder, Replay, _main
+from sherlog.mcp.journal import MissingRecording, Recorder, Replay, _main, incident_window
 from sherlog.schemas import Source
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -129,3 +130,14 @@ def test_the_cli_verifies_a_committed_fixture() -> None:
 
 def test_the_cli_fails_loudly_without_a_fixture_argument() -> None:
     assert _main(["journal"]) == 2
+
+
+def test_the_incident_window_is_r1_shaped() -> None:
+    """R1: window [alert_start - 30m, now], baseline [now - 24h30m, now - 30m]."""
+    now = datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
+    incident = incident_window("f1", "checkout-api", now=now)
+    assert incident.window.start == now - timedelta(minutes=30)
+    assert incident.window.end == now
+    assert incident.baseline.end == incident.window.start
+    assert incident.baseline.start == now - timedelta(hours=24, minutes=30)
+    assert incident.service == "checkout-api"

@@ -18,14 +18,18 @@ are in. One seam instead of four.
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
+import time
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from sherlog.fixtures import FixtureBundle, FixtureMeta, RecordedCall, load_bundle
-from sherlog.mcp.common import cache_key
-from sherlog.schemas import Incident, ToolResult
+from sherlog.fixtures import FixtureBundle, FixtureMeta, RecordedCall, load_bundle, save_bundle
+from sherlog.mcp import backends, git, k8s, logs, metrics
+from sherlog.mcp.common import Gateway, cache_key
+from sherlog.schemas import Incident, Source, ToolResult, Window
 
 
 class MissingRecording(RuntimeError):
@@ -92,6 +96,99 @@ class Recorder:
         return FixtureBundle(meta=meta, incident=incident, calls=list(self._calls))
 
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
+INJECTOR = REPO_ROOT / "apps" / "fault-injector" / "inject.py"
+
+ERROR_SELECTOR = '{namespace="sherlog", level="error"}'
+ERROR_RATIO = (
+    'sum(rate(http_requests_total{service="checkout-api",status=~"5.."}[5m]))'
+    " / "
+    'sum(rate(http_requests_total{service="checkout-api"}[5m]))'
+)
+RPS = 'sum(rate(http_requests_total{service="checkout-api"}[1m]))'
+P99 = (
+    "histogram_quantile(0.99, "
+    'sum by (le) (rate(http_request_duration_seconds_bucket{service="checkout-api"}[5m])))'
+)
+POOL = 'db_pool_checked_out{service="checkout-api"}'
+
+
+def incident_window(incident_id: str, service: str, *, now: datetime | None = None) -> Incident:
+    """R1: window = [alert_start - 30m, now], baseline = [-24h, -30m], both UTC and tz-aware."""
+    at = now or datetime.now(UTC)
+    return Incident(
+        id=incident_id,
+        service=service,
+        alert_name="HighErrorRate",
+        severity="critical",
+        window=Window(start=at - timedelta(minutes=30), end=at),
+        baseline=Window(
+            start=at - timedelta(hours=24, minutes=30), end=at - timedelta(minutes=30)
+        ),
+        labels={"service": service, "severity": "critical"},
+        annotations={"summary": f"{service} 5xx ratio above 2% for 30s"},
+        created_at=at,
+    )
+
+
+def _injector(*args: str) -> None:
+    subprocess.run([sys.executable, str(INJECTOR), *args], check=True)
+
+
+def wait_for_error_ratio(timeout_s: float = 300.0) -> None:
+    """Block until the injected fault is actually visible, or refuse to record."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        samples = backends.prom_instant(ERROR_RATIO)
+        if samples and float(samples[0]["value"]) > 0.02:
+            return
+        time.sleep(5)
+    raise RuntimeError(
+        "the fault never showed up in Prometheus — refusing to record a healthy incident"
+    )
+
+
+def record_incident(
+    incident_id: str, case_id: str, *, service: str = "checkout-api", fault: str = "bad_deploy"
+) -> Path:
+    """Inject, capture what the graph will ask for, heal, write fixtures/<id>/bundle.json."""
+    now = datetime.now(UTC)
+    incident = incident_window(incident_id, service, now=now)
+
+    recorder = Recorder()
+    gw_logs = Gateway(source=Source.LOKI, journal=recorder)
+    gw_prom = Gateway(source=Source.PROM, journal=recorder)
+    gw_k8s = Gateway(source=Source.K8S, journal=recorder)
+    gw_git = Gateway(source=Source.GIT, journal=recorder)
+
+    _injector("inject", fault)
+    try:
+        wait_for_error_ratio()
+        logs.error_fingerprints(gw_logs, ERROR_SELECTOR, minutes=30)
+        logs.query_logs(gw_logs, ERROR_SELECTOR, minutes=30, limit=20)
+        metrics.instant(gw_prom, ERROR_RATIO)
+        metrics.range_query(gw_prom, ERROR_RATIO, minutes=30, step_s=60)
+        metrics.instant(gw_prom, RPS)
+        metrics.instant(gw_prom, P99)
+        metrics.instant(gw_prom, POOL)
+        k8s.list_pods(gw_k8s, service)
+        k8s.recent_rollouts(gw_k8s, service)
+        git.recent_commits(gw_git, limit=5)
+    finally:
+        _injector("heal")
+
+    meta = FixtureMeta(
+        incident_id=incident_id,
+        case_id=case_id,
+        recorded_at=now,
+        code_sha=backends.git("rev-parse", "--short=8", "HEAD").strip(),
+        model_backend="none",
+        contract_version=1,
+        notes=f"recorded by `make record` against the live kind stack, {fault} injected",
+    )
+    return save_bundle(recorder.bundle(meta, incident), REPO_ROOT / "fixtures")
+
+
 def _main(argv: list[str]) -> int:
     """python -m sherlog.mcp.journal fixtures/<id> — prove a recording replays intact.
 
@@ -102,6 +199,14 @@ def _main(argv: list[str]) -> int:
     if len(argv) < 2:
         print(__doc__)
         return 2
+
+    if argv[1] == "record":
+        if len(argv) < 4:
+            print("usage: python -m sherlog.mcp.journal record <ID> <CASE>")
+            return 2
+        print(f"recorded {record_incident(argv[2], argv[3])}")
+        return 0
+
     replay = Replay.from_dir(Path(argv[1]))
     failures = 0
     for call in replay.calls:

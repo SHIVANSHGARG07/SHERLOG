@@ -65,8 +65,8 @@ heal: ## [W1] reverse the injected fault
 gate-w1: ## [W1] the 7-assertion W1 gate (needs `make up`)
 	@$(UV) run pytest -m w1 --override-ini="addopts=-q" tests/test_w1_gate.py
 
-record: ## [W2] record a live run into fixtures/: make record ID=f1
-	@echo "FAIL: 'make record' lands in W2 — not implemented yet." >&2; exit 1
+record: ## [W2] record a live incident into fixtures/: make record ID=f1 CASE=F1
+	@$(UV) run python -m sherlog.mcp.journal record $(or $(ID),f1) $(or $(CASE),F1)
 
 replay: ## [W2] replay a recorded incident offline: make replay ID=f1-demo
 	@$(UV) run python -m sherlog.mcp.journal fixtures/$(or $(ID),f1-demo)
