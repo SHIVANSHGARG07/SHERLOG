@@ -1,0 +1,136 @@
+"""W3 v0 — the graph runs F1 end to end from the committed fixture, offline.
+
+What is asserted here is the contract, not the score: every claim cites an evidence id that
+exists, a hypothesis has to survive a test to be supported, no supported hypothesis means an
+abstain rather than an invented cause, and the model only ever sees the assembled packet.
+
+The backend is ScriptedBackend — deterministic, no network, no key — which is what lets CI
+run the whole path.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from sherlog.graph.build import build_graph
+from sherlog.graph.nodes import HypothesisBatch
+from sherlog.graph.state import merge_evidence, merge_hypotheses
+from sherlog.llm.base import ScriptedBackend
+from sherlog.mcp.journal import Replay
+from sherlog.schemas import (
+    Category,
+    Evidence,
+    Hypothesis,
+    HypothesisDraft,
+    RcaReport,
+    Source,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE_DIR = ROOT / "fixtures" / "f1"
+AT = datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
+
+
+def drafts(*categories: Category) -> HypothesisBatch:
+    return HypothesisBatch(
+        drafts=[
+            HypothesisDraft(
+                statement=f"Hypothesis {i} points at {c.value} as the cause",
+                category=c,
+            )
+            for i, c in enumerate(categories, start=1)
+        ]
+    )
+
+
+def test_f1_is_diagnosed_as_bad_deploy_with_cited_claims() -> None:
+    replay = Replay.from_dir(FIXTURE_DIR)
+    backend = ScriptedBackend(
+        [drafts(Category.BAD_DEPLOY, Category.RESOURCE_LEAK, Category.DEPENDENCY)]
+    )
+
+    out = build_graph(backend, replay).invoke({"incident": replay.incident})
+    report: RcaReport | None = out["report"]
+
+    assert report is not None
+    assert report.abstained is False
+    assert report.category is Category.BAD_DEPLOY
+    assert report.root_cause is not None
+
+    known = {e.id for e in out["evidence"]}
+    assert set(report.root_cause.evidence_ids) <= known
+    assert report.alternatives, "a non-abstain report must say which alternatives lost"
+    assert report.alternatives[0].hypothesis_id == "H2"
+    assert len(out["results"]) <= 25, "M9: the call budget must hold inside the graph"
+
+
+def test_the_model_sees_evidence_ids_not_raw_rows() -> None:
+    replay = Replay.from_dir(FIXTURE_DIR)
+    backend = ScriptedBackend(
+        [drafts(Category.BAD_DEPLOY, Category.RESOURCE_LEAK, Category.DEPENDENCY)]
+    )
+
+    build_graph(backend, replay).invoke({"incident": replay.incident})
+
+    prompt = backend.prompts[0]
+    assert "E1:" in prompt and "E10:" in prompt
+    assert "traceback" not in prompt.lower(), (
+        "raw exception text belongs in the excerpt, not the prompt"
+    )
+
+
+def test_without_a_supported_hypothesis_the_graph_abstains() -> None:
+    replay = Replay.from_dir(FIXTURE_DIR)
+    backend = ScriptedBackend(
+        [drafts(Category.RESOURCE_LEAK, Category.DEPENDENCY, Category.TRAFFIC)]
+    )
+
+    out = build_graph(backend, replay).invoke({"incident": replay.incident})
+    report: RcaReport | None = out["report"]
+
+    assert report is not None
+    assert report.abstained is True
+    assert report.root_cause is None
+    assert report.next_checks, "R6: an abstain must name what a human should check next"
+
+
+def test_fewer_than_three_hypotheses_is_refused_loudly() -> None:
+    """R3 says 3-5. A two-draft answer cannot even form a valid report; fail at the source."""
+    replay = Replay.from_dir(FIXTURE_DIR)
+    backend = ScriptedBackend([drafts(Category.BAD_DEPLOY, Category.RESOURCE_LEAK)])
+
+    with pytest.raises(ValueError, match="R3"):
+        build_graph(backend, replay).invoke({"incident": replay.incident})
+
+
+def test_merge_evidence_is_order_independent_and_keeps_ids_sorted() -> None:
+    def ev(i: int) -> Evidence:
+        return Evidence(
+            id=f"E{i}",
+            source=Source.LOKI,
+            claim=f"evidence item number {i}",
+            at=AT,
+            tool_call_ref=f"call-{i}",
+        )
+
+    assert [e.id for e in merge_evidence([ev(2)], [ev(1), ev(2)])] == ["E1", "E2"]
+    assert [e.id for e in merge_evidence([], [ev(3), ev(1)])] == ["E1", "E3"]
+
+
+def test_merge_hypotheses_later_write_wins_and_ids_stay_ordered() -> None:
+    def hyp(i: int, statement: str) -> Hypothesis:
+        return Hypothesis(
+            id=f"H{i}",
+            statement=statement,
+            category=Category.BAD_DEPLOY,
+        )
+
+    merged = merge_hypotheses(
+        [hyp(2, "hypothesis two as first written")],
+        [hyp(1, "hypothesis one as first written"), hyp(2, "hypothesis two after evaluation")],
+    )
+    assert [h.id for h in merged] == ["H1", "H2"]
+    assert merged[1].statement == "hypothesis two after evaluation"

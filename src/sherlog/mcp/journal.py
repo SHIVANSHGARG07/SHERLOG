@@ -148,6 +148,28 @@ def wait_for_error_ratio(timeout_s: float = 300.0) -> None:
     )
 
 
+def snapshot_calls(
+    gw_logs: Gateway, gw_prom: Gateway, gw_k8s: Gateway, gw_git: Gateway, service: str
+) -> list[ToolResult]:
+    """The fixed question set. Shared by `make record` and the graph's collect_signals.
+
+    Sharing it is what makes replay match by construction: a recording answers exactly the
+    calls the graph will make, so Replay never has to guess and never misses.
+    """
+    return [
+        logs.error_fingerprints(gw_logs, ERROR_SELECTOR, minutes=30),
+        logs.query_logs(gw_logs, ERROR_SELECTOR, minutes=30, limit=20),
+        metrics.instant(gw_prom, ERROR_RATIO),
+        metrics.range_query(gw_prom, ERROR_RATIO, minutes=30, step_s=60),
+        metrics.instant(gw_prom, RPS),
+        metrics.instant(gw_prom, P99),
+        metrics.instant(gw_prom, POOL),
+        k8s.list_pods(gw_k8s, service),
+        k8s.recent_rollouts(gw_k8s, service),
+        git.recent_commits(gw_git, limit=5),
+    ]
+
+
 def record_incident(
     incident_id: str, case_id: str, *, service: str = "checkout-api", fault: str = "bad_deploy"
 ) -> Path:
@@ -164,16 +186,7 @@ def record_incident(
     _injector("inject", fault)
     try:
         wait_for_error_ratio()
-        logs.error_fingerprints(gw_logs, ERROR_SELECTOR, minutes=30)
-        logs.query_logs(gw_logs, ERROR_SELECTOR, minutes=30, limit=20)
-        metrics.instant(gw_prom, ERROR_RATIO)
-        metrics.range_query(gw_prom, ERROR_RATIO, minutes=30, step_s=60)
-        metrics.instant(gw_prom, RPS)
-        metrics.instant(gw_prom, P99)
-        metrics.instant(gw_prom, POOL)
-        k8s.list_pods(gw_k8s, service)
-        k8s.recent_rollouts(gw_k8s, service)
-        git.recent_commits(gw_git, limit=5)
+        snapshot_calls(gw_logs, gw_prom, gw_k8s, gw_git, service)
     finally:
         _injector("heal")
 
