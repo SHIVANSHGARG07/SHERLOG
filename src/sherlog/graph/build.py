@@ -11,7 +11,7 @@ from typing import Any, cast
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from sherlog.graph.nodes import build_nodes
+from sherlog.graph.nodes import build_nodes, next_after_evaluate
 from sherlog.graph.state import GraphState
 from sherlog.llm.base import ModelBackend
 from sherlog.mcp.journal import Replay
@@ -29,6 +29,12 @@ def build_graph(backend: ModelBackend, replay: Replay) -> CompiledStateGraph[Gra
     graph.add_edge("collect_signals", "generate_hypotheses")
     graph.add_edge("generate_hypotheses", "plan_tests")
     graph.add_edge("plan_tests", "evaluate")
-    graph.add_edge("evaluate", "synthesise_rca")
+    # The falsification loop: evaluate sends the run back to plan_tests while any hypothesis
+    # is still open and has an untried test; otherwise it falls through to the report.
+    graph.add_conditional_edges(
+        "evaluate",
+        next_after_evaluate,
+        {"plan_tests": "plan_tests", "synthesise_rca": "synthesise_rca"},
+    )
     graph.add_edge("synthesise_rca", END)
     return graph.compile()

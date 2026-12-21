@@ -10,11 +10,13 @@ run the whole path.
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
+from sherlog.fixtures import FixtureBundle
 from sherlog.graph.build import build_graph
 from sherlog.graph.nodes import HypothesisBatch
 from sherlog.graph.state import merge_evidence, merge_hypotheses
@@ -25,6 +27,7 @@ from sherlog.schemas import (
     Evidence,
     Hypothesis,
     HypothesisDraft,
+    HypothesisStatus,
     RcaReport,
     Source,
 )
@@ -104,6 +107,41 @@ def test_fewer_than_three_hypotheses_is_refused_loudly() -> None:
 
     with pytest.raises(ValueError, match="R3"):
         build_graph(backend, replay).invoke({"incident": replay.incident})
+
+
+def test_an_inconclusive_test_loops_into_the_next_test_and_supports() -> None:
+    """When the strong test cannot decide, the loop plans the weaker one instead of guessing."""
+    raw = json.loads((FIXTURE_DIR / "bundle.json").read_text(encoding="utf-8"))
+    for call in raw["calls"]:
+        if call["tool"] == "recent_rollouts":
+            call["result"]["rows"][0]["git_sha"] = ""
+        if call["tool"] == "range_query":
+            call["result"]["rows"] = [{"metric": {}, "values": ["0.0", "0.35"]}]
+
+    replay = Replay(FixtureBundle.model_validate(raw))
+    backend = ScriptedBackend(
+        [drafts(Category.BAD_DEPLOY, Category.RESOURCE_LEAK, Category.DEPENDENCY)]
+    )
+
+    out = build_graph(backend, replay).invoke({"incident": replay.incident})
+    h1 = next(h for h in out["hypotheses"] if h.id == "H1")
+
+    assert len(h1.tests) == 2, "the loop should have planned the second test"
+    assert out["iterations"] == 2
+    assert h1.status is HypothesisStatus.SUPPORTED
+    assert h1.supporting == ["E4"], "the fallback test cites the error-ratio evidence"
+
+
+def test_a_decided_hypothesis_does_not_loop_again() -> None:
+    """On the untouched fixture the first test decides, so the graph runs exactly one pass."""
+    replay = Replay.from_dir(FIXTURE_DIR)
+    backend = ScriptedBackend(
+        [drafts(Category.BAD_DEPLOY, Category.RESOURCE_LEAK, Category.DEPENDENCY)]
+    )
+
+    out = build_graph(backend, replay).invoke({"incident": replay.incident})
+
+    assert out["iterations"] == 1
 
 
 def test_merge_evidence_is_order_independent_and_keeps_ids_sorted() -> None:

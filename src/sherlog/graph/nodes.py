@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from pydantic import BaseModel
@@ -53,25 +54,88 @@ MIN_HYPOTHESES = 3
 MAX_HYPOTHESES = 5
 
 
-# Fixed test per category: the prediction is the thing that could have killed the hypothesis
-# (R4). A category with no test yet is left OPEN rather than blessed.
-_TESTS: dict[Category, tuple[Source, str, str]] = {
-    Category.BAD_DEPLOY: (
-        Source.K8S,
-        "get deployment checkout-api",
-        "a rollout with a new git sha coincides with an error fingerprint new in the window",
-    ),
-    Category.RESOURCE_LEAK: (
-        Source.PROM,
-        "db_pool_checked_out",
-        "the pool sits at its ceiling while the error rate climbs",
-    ),
-}
-
 # Indices into journal.snapshot_calls — the order is the contract between recorder and graph.
-_EF, _POOL, _ROLLOUTS = 0, 6, 8
+_EF, _ERR_RATIO_RANGE, _POOL, _ROLLOUTS = 0, 3, 6, 8
 
 POOL_SATURATED = 4.0
+MAX_ITERATIONS = 3  # evals/cases.yaml: limits.max_iterations
+
+Judgement = tuple[Verdict, list[str], list[str]]
+
+
+def _judge_rollout(results: list[ToolResult]) -> Judgement:
+    """BAD_DEPLOY t1: a rollout with a new sha, next to an error fingerprint."""
+    rows = results[_ROLLOUTS].rows
+    if not rows or not rows[0].get("git_sha"):
+        # No sha on the pod template: this deploy cannot be tied to anything yet. That is
+        # not a contradiction — it is a reason to fall through to the weaker test.
+        return Verdict.INCONCLUSIVE, [], [f"E{_ROLLOUTS + 1}"]
+    if results[_EF].rows:
+        return Verdict.PREDICTED, [f"E{_ROLLOUTS + 1}", f"E{_EF + 1}"], []
+    return Verdict.CONTRADICTED, [], [f"E{_ROLLOUTS + 1}", f"E{_EF + 1}"]
+
+
+def _judge_error_ratio(results: list[ToolResult]) -> Judgement:
+    """BAD_DEPLOY t2: the weaker fallback — did the error ratio cross the threshold?"""
+    values = [
+        float(value)
+        for row in results[_ERR_RATIO_RANGE].rows
+        for value in row.get("values", [])
+        if value not in (None, "NaN")
+    ]
+    if not values:
+        return Verdict.INCONCLUSIVE, [], [f"E{_ERR_RATIO_RANGE + 1}"]
+    if max(values) > 0.02:
+        return Verdict.PREDICTED, [f"E{_ERR_RATIO_RANGE + 1}"], []
+    return Verdict.CONTRADICTED, [], [f"E{_ERR_RATIO_RANGE + 1}"]
+
+
+def _judge_pool(results: list[ToolResult]) -> Judgement:
+    if not results[_POOL].rows:
+        return Verdict.INCONCLUSIVE, [], [f"E{_POOL + 1}"]
+    if _value(results[_POOL]) >= POOL_SATURATED:
+        return Verdict.PREDICTED, [f"E{_POOL + 1}"], []
+    return Verdict.CONTRADICTED, [], [f"E{_POOL + 1}"]
+
+
+@dataclass(frozen=True, slots=True)
+class TestSpec:
+    """A test is a prediction that could kill the hypothesis (R4) plus how to read it."""
+
+    tool: Source
+    query: str
+    prediction: str
+    judge: Callable[[list[ToolResult]], Judgement]
+
+
+# Ordered strongest-first. The loop moves down this list when a test comes back
+# INCONCLUSIVE, and stops when a category has no tests left.
+_TESTS: dict[Category, tuple[TestSpec, ...]] = {
+    Category.BAD_DEPLOY: (
+        TestSpec(
+            tool=Source.K8S,
+            query="get deployment checkout-api",
+            prediction=(
+                "a rollout with a new git sha coincides with an error fingerprint new in the window"
+            ),
+            judge=_judge_rollout,
+        ),
+        TestSpec(
+            tool=Source.PROM,
+            query="range error ratio",
+            prediction="the error ratio crossed the alert threshold during the incident window",
+            judge=_judge_error_ratio,
+        ),
+    ),
+    Category.RESOURCE_LEAK: (
+        TestSpec(
+            tool=Source.PROM,
+            query="db_pool_checked_out",
+            prediction="the pool sits at its ceiling while the error rate climbs",
+            judge=_judge_pool,
+        ),
+    ),
+}
 
 
 def _evidence(n: int, result: ToolResult) -> Evidence:
@@ -95,23 +159,6 @@ def _value(result: ToolResult) -> float:
         return float(result.rows[0].get("value", 0.0))
     except (TypeError, ValueError):
         return 0.0
-
-
-def _judge(category: Category, results: list[ToolResult]) -> tuple[Verdict, list[str], list[str]]:
-    """Check one category's prediction against the recorded rows. Deterministic."""
-    if category is Category.BAD_DEPLOY:
-        rollout = results[_ROLLOUTS].rows[0] if results[_ROLLOUTS].rows else {}
-        fingerprints = results[_EF].rows
-        if rollout.get("git_sha") and fingerprints:
-            return Verdict.PREDICTED, [f"E{_ROLLOUTS + 1}", f"E{_EF + 1}"], []
-        return Verdict.CONTRADICTED, [], [f"E{_ROLLOUTS + 1}"]
-
-    if category is Category.RESOURCE_LEAK:
-        if _value(results[_POOL]) >= POOL_SATURATED:
-            return Verdict.PREDICTED, [f"E{_POOL + 1}"], []
-        return Verdict.CONTRADICTED, [], [f"E{_POOL + 1}"]
-
-    return Verdict.INCONCLUSIVE, [], []
 
 
 def _confidence(status: HypothesisStatus) -> float:
@@ -159,18 +206,27 @@ def build_nodes(backend: ModelBackend, replay: journal.Replay) -> dict[str, Node
         return {"hypotheses": hypotheses}
 
     def plan_tests(state: GraphState) -> dict[str, Any]:
+        """Append the next untried test to every hypothesis still open (strongest first)."""
         planned: list[Hypothesis] = []
         for h in state["hypotheses"]:
-            tool, query, prediction = _TESTS.get(
-                h.category,
-                (Source.PROM, "no test", "no falsifying test exists for this category yet"),
-            )
+            specs = _TESTS.get(h.category, ())
+            next_index = len(h.tests)
+            if h.status is not HypothesisStatus.OPEN or next_index >= len(specs):
+                planned.append(h)
+                continue
+            spec = specs[next_index]
+            test = HypothesisTest(tool=spec.tool, query=spec.query, prediction=spec.prediction)
             planned.append(
                 Hypothesis(
                     id=h.id,
                     statement=h.statement,
                     category=h.category,
-                    tests=[HypothesisTest(tool=tool, query=query, prediction=prediction)],
+                    confidence=h.confidence,
+                    supporting=h.supporting,
+                    contradicting=h.contradicting,
+                    tests=[*h.tests, test],
+                    status=h.status,
+                    ruled_out_reason=h.ruled_out_reason,
                 )
             )
         return {"hypotheses": planned}
@@ -179,8 +235,12 @@ def build_nodes(backend: ModelBackend, replay: journal.Replay) -> dict[str, Node
         results = state["results"]
         evaluated: list[Hypothesis] = []
         for h in state["hypotheses"]:
-            verdict, supporting, contradicting = _judge(h.category, results)
-            test = h.tests[0].model_copy(
+            if h.status is not HypothesisStatus.OPEN or not h.tests:
+                evaluated.append(h)
+                continue
+            spec = _TESTS[h.category][len(h.tests) - 1]
+            verdict, supporting, contradicting = spec.judge(results)
+            decided = h.tests[-1].model_copy(
                 update={"verdict": verdict, "evidence_ids": supporting + contradicting}
             )
             if verdict is Verdict.PREDICTED and supporting:
@@ -188,7 +248,7 @@ def build_nodes(backend: ModelBackend, replay: journal.Replay) -> dict[str, Node
                 reason = None
             elif verdict is Verdict.CONTRADICTED:
                 status = HypothesisStatus.RULED_OUT
-                reason = f"test contradicted the hypothesis: {h.tests[0].prediction}"
+                reason = f"test contradicted the hypothesis: {spec.prediction}"
             else:
                 status = HypothesisStatus.OPEN
                 reason = None
@@ -200,7 +260,7 @@ def build_nodes(backend: ModelBackend, replay: journal.Replay) -> dict[str, Node
                     confidence=_confidence(status),
                     supporting=supporting,
                     contradicting=contradicting,
-                    tests=[test],
+                    tests=[*h.tests[:-1], decided],
                     status=status,
                     ruled_out_reason=reason,
                 )
@@ -257,3 +317,13 @@ def build_nodes(backend: ModelBackend, replay: journal.Replay) -> dict[str, Node
         "evaluate": evaluate,
         "synthesise_rca": synthesise_rca,
     }
+
+
+def next_after_evaluate(state: GraphState) -> str:
+    """Loop on falsification until every hypothesis is decided or out of tests (R4)."""
+    if state.get("iterations", 0) >= MAX_ITERATIONS:
+        return "synthesise_rca"
+    for h in state.get("hypotheses", []):
+        if h.status is HypothesisStatus.OPEN and len(h.tests) < len(_TESTS.get(h.category, ())):
+            return "plan_tests"
+    return "synthesise_rca"
