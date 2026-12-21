@@ -19,7 +19,7 @@ first *correct* action.
 | **W0** | Contracts: data model, eval contract, fixture contract, decisions | ✅ 5 / 5 — `make check` green |
 | **W1** | Victim system + observability + bad deploy | ✅ `make up` green; `make gate-w1` 7/7 in 135 s |
 | **W2** | 4 MCP servers + record/replay | 🟡 4 servers + record/replay; first incident recorded (`fixtures/f1`) |
-| **W3** | Agent graph (F1 diagnosed from fixtures) | 🟡 v0 path — F1 diagnosed offline from `fixtures/f1`; loop + remediation next |
+| **W3** | Agent graph (F1 diagnosed from fixtures) | ✅ graph + falsification loop; F1 diagnosed offline from `fixtures/f1` |
 | W4 | Hypothesis loop + rubric + eval harness | ⬜ ← portfolio line |
 | W5 | Approval gate + execute + verify | ⬜ |
 | W6 | UI + report + demo | ⬜ |
