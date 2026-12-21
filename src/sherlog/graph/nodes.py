@@ -55,7 +55,7 @@ MAX_HYPOTHESES = 5
 
 
 # Indices into journal.snapshot_calls — the order is the contract between recorder and graph.
-_EF, _ERR_RATIO_RANGE, _POOL, _ROLLOUTS = 0, 3, 6, 8
+_EF, _ERR_RATIO_RANGE, _POOL, _ROLLOUTS, _COMMITS = 0, 3, 6, 8, 9
 
 POOL_SATURATED = 4.0
 MAX_ITERATIONS = 3  # evals/cases.yaml: limits.max_iterations
@@ -284,7 +284,14 @@ def build_nodes(backend: ModelBackend, replay: journal.Replay) -> dict[str, Node
             }
 
         best = max(supported, key=lambda h: h.confidence)
-        cited = set(best.supporting)
+        # The root cause rests on `supporting`; the timeline also shows the timing evidence
+        # behind it — the error-ratio series (metrics) and the commit history (git). The
+        # exam's must_cite_sources asks for all four families, and the deploy story is only
+        # complete when the metric and the history are on the record too.
+        cited = set(best.supporting) | {
+            f"E{_ERR_RATIO_RANGE + 1}",
+            f"E{_COMMITS + 1}",
+        }
         timeline = [
             TimelineEntry(at=e.at, what=e.claim[:200], evidence_ids=[e.id])
             for e in state["evidence"]

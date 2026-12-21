@@ -72,7 +72,7 @@ replay: ## [W2] replay a recorded incident offline: make replay ID=f1-demo
 	@$(UV) run python -m sherlog.mcp.journal fixtures/$(or $(ID),f1-demo)
 
 eval: ## [W4] run the 8-case suite offline (replay)
-	@echo "FAIL: 'make eval' lands in W4 — not implemented yet." >&2; exit 1
+	@$(UV) run python -m sherlog.evals.harness
 
 eval-cold: ## [W4] run the 8-case suite against the live model
 	@echo "FAIL: 'make eval-cold' lands in W4 — not implemented yet." >&2; exit 1

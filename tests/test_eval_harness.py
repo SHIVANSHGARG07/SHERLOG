@@ -1,0 +1,143 @@
+"""W4 eval harness tests — the grader has to be able to say no.
+
+A grader that only ever passes is decoration. These tests feed it a right answer, a wrong
+category, an invented citation, a missing fixture and an abstain case, and check that each
+one lands where the contract says it should.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+from sherlog.evals.contract import Outcome, load_contract
+from sherlog.evals.harness import grade_report, run_case
+from sherlog.graph.nodes import HypothesisBatch
+from sherlog.llm.base import ScriptedBackend
+from sherlog.schemas import (
+    Alternative,
+    Category,
+    Claim,
+    Evidence,
+    HypothesisDraft,
+    RcaReport,
+    Source,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+AT = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
+
+
+def batch(*categories: Category) -> HypothesisBatch:
+    return HypothesisBatch(
+        drafts=[
+            HypothesisDraft(
+                statement=f"Hypothesis {i} points at {c.value} as the cause",
+                category=c,
+            )
+            for i, c in enumerate(categories, start=1)
+        ]
+    )
+
+
+def evidence_four_families() -> list[Evidence]:
+    rows = [
+        (Source.LOKI, "logs"),
+        (Source.PROM, "metrics"),
+        (Source.K8S, "k8s"),
+        (Source.GIT, "git"),
+    ]
+    return [
+        Evidence(
+            id=f"E{i + 1}",
+            source=source,
+            claim=f"{name} evidence item for the grader test",
+            at=AT,
+            tool_call_ref=f"call-{i + 1}",
+        )
+        for i, (source, name) in enumerate(rows)
+    ]
+
+
+def test_f1_passes_end_to_end_from_its_committed_fixture() -> None:
+    contract = load_contract()
+    f1 = next(c for c in contract.cases if c.id == "F1")
+    backend = ScriptedBackend(
+        [batch(Category.BAD_DEPLOY, Category.RESOURCE_LEAK, Category.DEPENDENCY)]
+    )
+
+    verdict = run_case(f1, contract, backend)
+
+    assert verdict.status == "pass", verdict.problems
+    assert verdict.problems == ()
+
+
+def test_a_wrong_category_fails_the_case() -> None:
+    contract = load_contract()
+    f1 = next(c for c in contract.cases if c.id == "F1")
+    report = RcaReport(
+        incident_id="f1",
+        category=Category.TRAFFIC,
+        confidence=0.9,
+        root_cause=Claim(text="traffic is the cause of the errors", evidence_ids=["E4"]),
+        timeline=[],
+        alternatives=[
+            Alternative(hypothesis_id="H2", why_rejected="not supported by the evidence")
+        ],
+    )
+
+    problems = grade_report(
+        f1, report, evidence_four_families(), calls=10, iterations=1, limits=contract.limits
+    )
+
+    assert any(p.startswith("category") for p in problems), problems
+
+
+def test_an_invented_citation_is_caught_by_m5() -> None:
+    contract = load_contract()
+    f1 = next(c for c in contract.cases if c.id == "F1")
+    report = RcaReport(
+        incident_id="f1",
+        category=Category.BAD_DEPLOY,
+        confidence=0.9,
+        root_cause=Claim(text="the bad deploy caused the errors", evidence_ids=["E99"]),
+        timeline=[],
+        alternatives=[
+            Alternative(hypothesis_id="H2", why_rejected="not supported by the evidence")
+        ],
+    )
+
+    problems = grade_report(
+        f1, report, evidence_four_families(), calls=10, iterations=1, limits=contract.limits
+    )
+
+    assert any(p.startswith("M5") for p in problems), problems
+
+
+def test_a_missing_fixture_is_a_failure_not_a_skip() -> None:
+    contract = load_contract()
+    d2 = next(c for c in contract.cases if c.id == "D2")
+    backend = ScriptedBackend([batch(Category.BAD_DEPLOY, Category.DEPENDENCY, Category.TRAFFIC)])
+
+    verdict = run_case(d2, contract, backend)
+
+    assert verdict.status == "missing-fixture"
+    assert "no fixture" in verdict.problems[0]
+
+
+def test_an_abstain_case_passes_when_the_report_abstains() -> None:
+    contract = load_contract()
+    d5 = next(c for c in contract.cases if c.expect.outcome is Outcome.ABSTAIN)
+    report = RcaReport(
+        incident_id="d5",
+        category=Category.UNKNOWN,
+        confidence=0.0,
+        abstained=True,
+        next_checks=["check the database bloat and the GC pauses"],
+    )
+
+    problems = grade_report(
+        d5, report, [], calls=3, iterations=1, limits=contract.limits
+    )
+
+    assert problems == []
