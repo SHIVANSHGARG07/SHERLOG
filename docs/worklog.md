@@ -1,0 +1,12 @@
+# Worklog
+
+Autonomous session, newest entries on top. Timestamps are UTC.
+
+## 2026-12-22
+
+- **14:52** — Session start. HEAD `831e0ec` (F2 victim fault pushed), tree clean. Plan: rollout-history evidence → honest "new deploy" judge → re-record F1 + record F2 → verify with `make check` and CI.
+- **14:55** — Code: `k8s.rollout_history` tool (ReplicaSets: revision, git_sha, created_at); snapshot now makes 11 calls; `_judge_rollout` asks "latest revision's sha differs from previous" instead of "sha is non-empty"; `wait_for_fault` is per-fault (bad_deploy: 5xx ratio; db_leak: pool gauge + 5xx); `record` reads the fault from `evals/cases.yaml` instead of assuming bad_deploy. ruff + mypy clean.
+- **14:56** — Started re-record of F1 then F2 against the live kind stack.
+- **15:02** — F1 re-recorded (11 calls incl. `rollout_history`). F2 record failed honestly: `wait_for_fault` timed out because the running pod image was from W1 and had no `db_leak` code. Rebuilt + loaded the image (`make image`).
+- **15:04** — Second F2 attempt caught a real threshold bug: pool gauge reached 11 but the 5xx ratio stayed at 1.3% (below the 2% bad-deploy threshold). F2's signal is saturation, not ratio — wait condition changed to "pool gauge ≥ 4 AND any 5xx in 2m". Third attempt recorded `fixtures/f2` (11 calls, 0 mismatches on replay).
+- **15:14** — F2 tests added (harness pass end-to-end; graph blames the pool and rules BAD_DEPLOY out). `make check`: 115 passed, ruff + mypy clean.

@@ -113,8 +113,8 @@ def test_an_inconclusive_test_loops_into_the_next_test_and_supports() -> None:
     """When the strong test cannot decide, the loop plans the weaker one instead of guessing."""
     raw = json.loads((FIXTURE_DIR / "bundle.json").read_text(encoding="utf-8"))
     for call in raw["calls"]:
-        if call["tool"] == "recent_rollouts":
-            call["result"]["rows"][0]["git_sha"] = ""
+        if call["tool"] == "rollout_history":
+            call["result"]["rows"][-1]["git_sha"] = ""
         if call["tool"] == "range_query":
             call["result"]["rows"] = [{"metric": {}, "values": ["0.0", "0.35"]}]
 
@@ -172,3 +172,19 @@ def test_merge_hypotheses_later_write_wins_and_ids_stay_ordered() -> None:
     )
     assert [h.id for h in merged] == ["H1", "H2"]
     assert merged[1].statement == "hypothesis two after evaluation"
+
+
+def test_f2_blames_the_pool_not_the_deploy() -> None:
+    """F2's trap: a revision changed, but the git sha did not. The deploy is innocent."""
+    replay = Replay.from_dir(ROOT / "fixtures" / "f2")
+    backend = ScriptedBackend(
+        [drafts(Category.RESOURCE_LEAK, Category.BAD_DEPLOY, Category.DEPENDENCY)]
+    )
+
+    out = build_graph(backend, replay).invoke({"incident": replay.incident})
+    report = out["report"]
+
+    assert report is not None and report.category is Category.RESOURCE_LEAK
+    assert not report.abstained
+    bad_deploy = next(h for h in out["hypotheses"] if h.category is Category.BAD_DEPLOY)
+    assert bad_deploy.status is HypothesisStatus.RULED_OUT

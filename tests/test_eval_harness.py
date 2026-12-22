@@ -141,3 +141,15 @@ def test_an_abstain_case_passes_when_the_report_abstains() -> None:
     )
 
     assert problems == []
+
+
+def test_f2_passes_end_to_end_from_its_committed_fixture() -> None:
+    contract = load_contract()
+    f2 = next(c for c in contract.cases if c.id == "F2")
+    backend = ScriptedBackend(
+        [batch(Category.RESOURCE_LEAK, Category.BAD_DEPLOY, Category.DEPENDENCY)]
+    )
+
+    verdict = run_case(f2, contract, backend)
+
+    assert verdict.status == "pass", verdict.problems

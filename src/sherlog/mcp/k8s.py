@@ -77,6 +77,45 @@ def recent_rollouts(gateway: Gateway, service: str) -> ToolResult:
     )
 
 
+def rollout_history(gateway: Gateway, service: str) -> ToolResult:
+    """ReplicaSets for the service — revision, git sha, creation time.
+
+    This is what makes "a new deploy" checkable: `recent_rollouts` only says what is
+    running now, so a leak that never touched the pod template looks identical to a bad
+    rollout. Two revisions side by side are the difference.
+    """
+    args = {"service": service}
+    if (replayed := gateway.replay("rollout_history", args)) is not None:
+        return replayed
+    started = time.monotonic()
+    payload = backends.kubectl_json("get", "replicasets", "-l", f"app={service}")
+    rows = sorted(
+        (_rs_row(item) for item in payload.get("items", [])),
+        key=lambda row: int(row["revision"]),
+    )
+    return gateway.envelope(
+        tool="rollout_history",
+        args=args,
+        query=f"get replicasets -l app={service}",
+        rows=rows,
+        total_matches=len(rows),
+        duration_ms=int((time.monotonic() - started) * 1000),
+        summary=f"{len(rows)} revisions for {service}",
+    )
+
+
+def _rs_row(item: dict[str, Any]) -> dict[str, Any]:
+    meta = item.get("metadata", {})
+    template_meta = item.get("spec", {}).get("template", {}).get("metadata", {})
+    return {
+        "replicaset": meta.get("name", ""),
+        "revision": int(meta.get("annotations", {}).get(REVISION_ANNOTATION, "0") or 0),
+        "git_sha": template_meta.get("annotations", {}).get(GIT_SHA_ANNOTATION, ""),
+        "replicas": int(item.get("spec", {}).get("replicas", 0) or 0),
+        "created_at": meta.get("creationTimestamp", ""),
+    }
+
+
 def _pod_row(item: dict[str, Any]) -> dict[str, Any]:
     meta = item.get("metadata", {})
     status = item.get("status", {})

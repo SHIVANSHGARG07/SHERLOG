@@ -55,7 +55,7 @@ MAX_HYPOTHESES = 5
 
 
 # Indices into journal.snapshot_calls — the order is the contract between recorder and graph.
-_EF, _ERR_RATIO_RANGE, _POOL, _ROLLOUTS, _COMMITS = 0, 3, 6, 8, 9
+_EF, _ERR_RATIO_RANGE, _POOL, _ROLLOUTS, _COMMITS, _HISTORY = 0, 3, 6, 8, 9, 10
 
 POOL_SATURATED = 4.0
 MAX_ITERATIONS = 3  # evals/cases.yaml: limits.max_iterations
@@ -64,15 +64,23 @@ Judgement = tuple[Verdict, list[str], list[str]]
 
 
 def _judge_rollout(results: list[ToolResult]) -> Judgement:
-    """BAD_DEPLOY t1: a rollout with a new sha, next to an error fingerprint."""
-    rows = results[_ROLLOUTS].rows
-    if not rows or not rows[0].get("git_sha"):
-        # No sha on the pod template: this deploy cannot be tied to anything yet. That is
-        # not a contradiction — it is a reason to fall through to the weaker test.
-        return Verdict.INCONCLUSIVE, [], [f"E{_ROLLOUTS + 1}"]
-    if results[_EF].rows:
-        return Verdict.PREDICTED, [f"E{_ROLLOUTS + 1}", f"E{_EF + 1}"], []
-    return Verdict.CONTRADICTED, [], [f"E{_ROLLOUTS + 1}", f"E{_EF + 1}"]
+    """BAD_DEPLOY t1: a *new* deploy — latest revision carries a different git sha.
+
+    "The pod template has a sha" is not evidence of a deploy: after any restart it still
+    has one. Two revisions side by side are what tells a rollout apart from a config
+    change with the same build (F2), which must not be blamed on the deploy.
+    """
+    history = results[_HISTORY].rows
+    if not history:
+        return Verdict.INCONCLUSIVE, [], [f"E{_HISTORY + 1}"]
+    ordered = sorted(history, key=lambda row: int(row.get("revision", 0) or 0))
+    latest = ordered[-1]
+    previous = ordered[-2] if len(ordered) > 1 else None
+    if not latest.get("git_sha") or previous is None:
+        return Verdict.INCONCLUSIVE, [], [f"E{_HISTORY + 1}"]
+    if latest.get("git_sha") != previous.get("git_sha") and results[_EF].rows:
+        return Verdict.PREDICTED, [f"E{_HISTORY + 1}", f"E{_EF + 1}"], []
+    return Verdict.CONTRADICTED, [], [f"E{_HISTORY + 1}", f"E{_EF + 1}"]
 
 
 def _judge_error_ratio(results: list[ToolResult]) -> Judgement:
@@ -291,6 +299,7 @@ def build_nodes(backend: ModelBackend, replay: journal.Replay) -> dict[str, Node
         cited = set(best.supporting) | {
             f"E{_ERR_RATIO_RANGE + 1}",
             f"E{_COMMITS + 1}",
+            f"E{_HISTORY + 1}",
         }
         timeline = [
             TimelineEntry(at=e.at, what=e.claim[:200], evidence_ids=[e.id])

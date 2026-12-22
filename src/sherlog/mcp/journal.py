@@ -21,7 +21,7 @@ import json
 import subprocess
 import sys
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -135,12 +135,35 @@ def _injector(*args: str) -> None:
     subprocess.run([sys.executable, str(INJECTOR), *args], check=True)
 
 
-def wait_for_error_ratio(timeout_s: float = 300.0) -> None:
-    """Block until the injected fault is actually visible, or refuse to record."""
+def _first_value(query: str) -> float:
+    samples = backends.prom_instant(query)
+    try:
+        return float(samples[0]["value"]) if samples else 0.0
+    except (KeyError, TypeError, ValueError):
+        return 0.0
+
+
+POOL_SATURATED_GAUGE = 4.0
+
+
+def wait_for_fault(fault: str, timeout_s: float = 300.0) -> None:
+    """Block until the injected fault is visible in the telemetry the graph will read."""
+    checks: dict[str, Callable[[], bool]] = {
+        "bad_deploy": lambda: _first_value(ERROR_RATIO) > 0.02,
+        "db_leak": lambda: (
+            _first_value('db_pool_checked_out{service="checkout-api"}') >= POOL_SATURATED_GAUGE
+            and _first_value(
+                'sum(increase(http_requests_total{service="checkout-api",status=~"5.."}[2m]))'
+            )
+            > 0
+        ),
+    }
+    check = checks.get(fault)
+    if check is None:
+        raise ValueError(f"no visibility check for fault {fault!r} — refusing to record blind")
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
-        samples = backends.prom_instant(ERROR_RATIO)
-        if samples and float(samples[0]["value"]) > 0.02:
+        if check():
             return
         time.sleep(5)
     raise RuntimeError(
@@ -167,6 +190,7 @@ def snapshot_calls(
         k8s.list_pods(gw_k8s, service),
         k8s.recent_rollouts(gw_k8s, service),
         git.recent_commits(gw_git, limit=5),
+        k8s.rollout_history(gw_k8s, service),
     ]
 
 
@@ -185,7 +209,7 @@ def record_incident(
 
     _injector("inject", fault)
     try:
-        wait_for_error_ratio()
+        wait_for_fault(fault)
         snapshot_calls(gw_logs, gw_prom, gw_k8s, gw_git, service)
     finally:
         _injector("heal")
@@ -202,6 +226,16 @@ def record_incident(
     return save_bundle(recorder.bundle(meta, incident), REPO_ROOT / "fixtures")
 
 
+def _fault_for_case(case_id: str) -> str:
+    """The exam is the source of truth for which fault a case needs (evals/cases.yaml)."""
+    from sherlog.evals.contract import load_contract
+
+    for case in load_contract().cases:
+        if case.id == case_id:
+            return case.fault
+    raise ValueError(f"unknown case id {case_id!r}")
+
+
 def _main(argv: list[str]) -> int:
     """python -m sherlog.mcp.journal fixtures/<id> — prove a recording replays intact.
 
@@ -215,9 +249,10 @@ def _main(argv: list[str]) -> int:
 
     if argv[1] == "record":
         if len(argv) < 4:
-            print("usage: python -m sherlog.mcp.journal record <ID> <CASE>")
+            print("usage: python -m sherlog.mcp.journal record <ID> <CASE> [FAULT]")
             return 2
-        print(f"recorded {record_incident(argv[2], argv[3])}")
+        fault = argv[4] if len(argv) > 4 else _fault_for_case(argv[3])
+        print(f"recorded {record_incident(argv[2], argv[3], fault=fault)}")
         return 0
 
     replay = Replay.from_dir(Path(argv[1]))
