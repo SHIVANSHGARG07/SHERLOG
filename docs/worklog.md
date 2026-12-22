@@ -4,6 +4,8 @@ Autonomous session, newest entries on top. Timestamps are UTC.
 
 ## 2026-12-22
 
+- **15:20** — F3 recorded: injector sets memory limit 16Mi/32Mi (same git sha), `rollout status` is skipped for oom because OOMing pods never become ready; INFRA test reads `last_reason == OOMKilled` from list_pods. Graph on fixtures/f3: category infra, bad_deploy ruled out, harness pass, replay 11 calls / 0 mismatches.
+
 - **14:52** — Session start. HEAD `831e0ec` (F2 victim fault pushed), tree clean. Plan: rollout-history evidence → honest "new deploy" judge → re-record F1 + record F2 → verify with `make check` and CI.
 - **14:55** — Code: `k8s.rollout_history` tool (ReplicaSets: revision, git_sha, created_at); snapshot now makes 11 calls; `_judge_rollout` asks "latest revision's sha differs from previous" instead of "sha is non-empty"; `wait_for_fault` is per-fault (bad_deploy: 5xx ratio; db_leak: pool gauge + 5xx); `record` reads the fault from `evals/cases.yaml` instead of assuming bad_deploy. ruff + mypy clean.
 - **14:56** — Started re-record of F1 then F2 against the live kind stack.

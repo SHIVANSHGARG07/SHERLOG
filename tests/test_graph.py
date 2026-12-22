@@ -188,3 +188,19 @@ def test_f2_blames_the_pool_not_the_deploy() -> None:
     assert not report.abstained
     bad_deploy = next(h for h in out["hypotheses"] if h.category is Category.BAD_DEPLOY)
     assert bad_deploy.status is HypothesisStatus.RULED_OUT
+
+
+def test_f3_reads_the_oomkill_from_kubernetes_not_from_a_deploy() -> None:
+    """F3's trap: read it as traffic because p99 rises first; the pod state says OOMKilled."""
+    replay = Replay.from_dir(ROOT / "fixtures" / "f3")
+    backend = ScriptedBackend(
+        [drafts(Category.INFRA, Category.BAD_DEPLOY, Category.DEPENDENCY)]
+    )
+
+    out = build_graph(backend, replay).invoke({"incident": replay.incident})
+    report = out["report"]
+
+    assert report is not None and report.category is Category.INFRA
+    assert not report.abstained
+    bad_deploy = next(h for h in out["hypotheses"] if h.category is Category.BAD_DEPLOY)
+    assert bad_deploy.status is HypothesisStatus.RULED_OUT

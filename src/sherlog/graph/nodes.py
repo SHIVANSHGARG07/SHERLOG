@@ -55,7 +55,7 @@ MAX_HYPOTHESES = 5
 
 
 # Indices into journal.snapshot_calls — the order is the contract between recorder and graph.
-_EF, _ERR_RATIO_RANGE, _POOL, _ROLLOUTS, _COMMITS, _HISTORY = 0, 3, 6, 8, 9, 10
+_EF, _ERR_RATIO_RANGE, _POOL, _PODS, _ROLLOUTS, _COMMITS, _HISTORY = 0, 3, 6, 7, 8, 9, 10
 
 POOL_SATURATED = 4.0
 MAX_ITERATIONS = 3  # evals/cases.yaml: limits.max_iterations
@@ -96,6 +96,16 @@ def _judge_error_ratio(results: list[ToolResult]) -> Judgement:
     if max(values) > 0.02:
         return Verdict.PREDICTED, [f"E{_ERR_RATIO_RANGE + 1}"], []
     return Verdict.CONTRADICTED, [], [f"E{_ERR_RATIO_RANGE + 1}"]
+
+
+def _judge_pod_health(results: list[ToolResult]) -> Judgement:
+    """INFRA: pods are killed with OOMKilled — kubelet says it outright, logs say nothing."""
+    rows = results[_PODS].rows
+    if not rows:
+        return Verdict.INCONCLUSIVE, [], [f"E{_PODS + 1}"]
+    if any(row.get("last_reason") == "OOMKilled" for row in rows):
+        return Verdict.PREDICTED, [f"E{_PODS + 1}"], []
+    return Verdict.CONTRADICTED, [], [f"E{_PODS + 1}"]
 
 
 def _judge_pool(results: list[ToolResult]) -> Judgement:
@@ -141,6 +151,14 @@ _TESTS: dict[Category, tuple[TestSpec, ...]] = {
             query="db_pool_checked_out",
             prediction="the pool sits at its ceiling while the error rate climbs",
             judge=_judge_pool,
+        ),
+    ),
+    Category.INFRA: (
+        TestSpec(
+            tool=Source.K8S,
+            query="list_pods",
+            prediction="pods are being killed with last_reason OOMKilled",
+            judge=_judge_pod_health,
         ),
     ),
 }

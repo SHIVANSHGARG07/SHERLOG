@@ -34,7 +34,7 @@ ANNOTATION = "sherlog.io/git-sha"
 GOOD_SHA = "a1b2c3d4"
 BAD_SHA = "badc0de"
 
-FAULTS = {"bad_deploy": BAD_SHA, "db_leak": GOOD_SHA}
+FAULTS = {"bad_deploy": BAD_SHA, "db_leak": GOOD_SHA, "oom": GOOD_SHA}
 
 
 def _kubectl(*args: str) -> str:
@@ -52,6 +52,24 @@ def _kubectl(*args: str) -> str:
 def _roll(sha: str, fault: str) -> None:
     """The single patch that makes (or unmakes) the deploy."""
     version = sha[:7]
+    container: dict[str, Any] = {
+        "name": DEPLOYMENT,
+        # Strategic merge keys containers by name and env by name, so DATABASE_URL and
+        # POOL_SIZE survive untouched.
+        "env": [
+            {"name": "FAULT", "value": fault},
+            {"name": "GIT_SHA", "value": sha},
+            {"name": "VERSION", "value": version},
+        ],
+    }
+    if fault == "oom":
+        # F3: the limit is too small for the workload. Same git sha — nothing was deployed.
+        container["resources"] = {"requests": {"memory": "16Mi"}, "limits": {"memory": "32Mi"}}
+    elif fault == "none":
+        container["resources"] = {
+            "requests": {"memory": "128Mi"},
+            "limits": {"memory": "256Mi"},
+        }
     patch: dict[str, Any] = {
         "spec": {
             "template": {
@@ -59,24 +77,16 @@ def _roll(sha: str, fault: str) -> None:
                     "labels": {"version": version},
                     "annotations": {ANNOTATION: sha},
                 },
-                "spec": {
-                    # Strategic merge keys containers by name and env by name, so
-                    # DATABASE_URL and POOL_SIZE survive untouched.
-                    "containers": [
-                        {
-                            "name": DEPLOYMENT,
-                            "env": [
-                                {"name": "FAULT", "value": fault},
-                                {"name": "GIT_SHA", "value": sha},
-                                {"name": "VERSION", "value": version},
-                            ],
-                        }
-                    ]
-                },
+                "spec": {"containers": [container]},
             }
         }
     }
     _kubectl("patch", "deployment", DEPLOYMENT, "--type=strategic", "--patch", json.dumps(patch))
+    if fault == "oom":
+        # The point of F3 is that the pods never become ready: waiting for rollout status
+        # here would block for the full timeout and then fail the injection.
+        print("patched: OOMing pods never become ready, not waiting for rollout status")
+        return
     print(_kubectl("rollout", "status", f"deployment/{DEPLOYMENT}", "--timeout=180s").strip())
 
 

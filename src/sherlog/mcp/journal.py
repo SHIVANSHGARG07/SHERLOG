@@ -157,6 +157,10 @@ def wait_for_fault(fault: str, timeout_s: float = 300.0) -> None:
             )
             > 0
         ),
+        "oom": lambda: _first_value(
+            'sum(increase(kube_pod_container_status_restarts_total{pod=~"checkout-api.*"}[5m]))'
+        )
+        > 0,
     }
     check = checks.get(fault)
     if check is None:
