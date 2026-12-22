@@ -55,7 +55,8 @@ MAX_HYPOTHESES = 5
 
 
 # Indices into journal.snapshot_calls — the order is the contract between recorder and graph.
-_EF, _ERR_RATIO_RANGE, _POOL, _PODS, _ROLLOUTS, _COMMITS, _HISTORY = 0, 3, 6, 7, 8, 9, 10
+_EF, _ERR_RATIO_INSTANT, _ERR_RATIO_RANGE, _RPS, _POOL, _PODS = 0, 2, 3, 4, 6, 7
+_ROLLOUTS, _COMMITS, _HISTORY = 8, 9, 10
 
 POOL_SATURATED = 4.0
 MAX_ITERATIONS = 3  # evals/cases.yaml: limits.max_iterations
@@ -106,6 +107,20 @@ def _judge_pod_health(results: list[ToolResult]) -> Judgement:
     if any(row.get("last_reason") == "OOMKilled" for row in rows):
         return Verdict.PREDICTED, [f"E{_PODS + 1}"], []
     return Verdict.CONTRADICTED, [], [f"E{_PODS + 1}"]
+
+
+TRAFFIC_RPS = 7.0
+
+
+def _judge_traffic(results: list[ToolResult]) -> Judgement:
+    """TRAFFIC: request rate doubled and the error ratio is still flat — nothing is broken."""
+    rps = _value(results[_RPS])
+    ratio = _value(results[_ERR_RATIO_INSTANT])
+    if not results[_RPS].rows:
+        return Verdict.INCONCLUSIVE, [], [f"E{_RPS + 1}"]
+    if rps >= TRAFFIC_RPS and ratio < 0.02:
+        return Verdict.PREDICTED, [f"E{_RPS + 1}", f"E{_ERR_RATIO_INSTANT + 1}"], []
+    return Verdict.CONTRADICTED, [], [f"E{_RPS + 1}", f"E{_ERR_RATIO_INSTANT + 1}"]
 
 
 def _judge_dependency(results: list[ToolResult]) -> Judgement:
@@ -182,6 +197,14 @@ _TESTS: dict[Category, tuple[TestSpec, ...]] = {
             query="error_fingerprints",
             prediction="the app cannot reach its database while its own pool is not full",
             judge=_judge_dependency,
+        ),
+    ),
+    Category.TRAFFIC: (
+        TestSpec(
+            tool=Source.PROM,
+            query="rps vs error ratio",
+            prediction="request rate is elevated while the error ratio stays flat",
+            judge=_judge_traffic,
         ),
     ),
 }

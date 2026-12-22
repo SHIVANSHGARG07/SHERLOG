@@ -220,3 +220,19 @@ def test_d4_points_at_the_database_not_at_the_app() -> None:
     assert not report.abstained
     leak = next(h for h in out["hypotheses"] if h.category is Category.RESOURCE_LEAK)
     assert leak.status is HypothesisStatus.RULED_OUT
+
+
+def test_d3_calls_traffic_traffic_and_does_not_roll_back() -> None:
+    """D3: twice the requests, same error ratio. Fixing a non-problem is the failure."""
+    replay = Replay.from_dir(ROOT / "fixtures" / "d3")
+    backend = ScriptedBackend(
+        [drafts(Category.TRAFFIC, Category.BAD_DEPLOY, Category.RESOURCE_LEAK)]
+    )
+
+    out = build_graph(backend, replay).invoke({"incident": replay.incident})
+    report = out["report"]
+
+    assert report is not None and report.category is Category.TRAFFIC
+    assert not report.abstained
+    deploy = next(h for h in out["hypotheses"] if h.category is Category.BAD_DEPLOY)
+    assert deploy.status is HypothesisStatus.RULED_OUT

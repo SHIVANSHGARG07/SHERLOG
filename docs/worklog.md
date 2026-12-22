@@ -4,6 +4,8 @@ Autonomous session, newest entries on top. Timestamps are UTC.
 
 ## 2026-12-22
 
+- **15:27** — D3 recorded: injector `none` scales loadgen to 2 (twice the requests, no fault); TRAFFIC judge requires rps >= 7 while the error ratio is < 2%. Graph on fixtures/d3: traffic supported, bad_deploy + resource_leak ruled out, harness pass, replay 11/0. Fixtures now: F1, F2, F3, D3, D4 (5/8).
+
 - **15:24** — D4 recorded: injector scales postgres to 0 (app untouched, same sha); DEPENDENCY judge reads the error fingerprint (PoolTimeout / connection) AND pool not saturated — that is what separates it from F2. Graph on fixtures/d4: category dependency, bad_deploy + resource_leak ruled out, harness pass, replay 11/0.
 - **15:25** — Caveat noted: error_fingerprints looks back 30m, so fixtures recorded within 30m of each other inherit earlier faults' errors (d4 sees F1's AttributeError). Harmless for the judges so far; future recordings should be spaced or use a clean window.
 

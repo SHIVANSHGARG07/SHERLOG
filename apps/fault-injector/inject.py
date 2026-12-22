@@ -122,6 +122,10 @@ def main(argv: list[str]) -> int:
             # scaling Postgres to zero is the whole fault.
             _scale("postgres", 0)
             return 0
+        if fault == "none":
+            # D3: nothing is broken. The scenario is twice the requests, same error ratio.
+            _scale("loadgen", 2)
+            return 0
         if fault not in FAULTS:
             # Not wired yet — refusing loudly beats injecting a no-op that looks like a
             # successful fault.
@@ -132,6 +136,7 @@ def main(argv: list[str]) -> int:
 
     if command == "heal":
         _scale("postgres", 1)
+        _scale("loadgen", 1)
         _roll(GOOD_SHA, "none")
         return 0
 

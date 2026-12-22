@@ -164,6 +164,7 @@ def wait_for_fault(fault: str, timeout_s: float = 300.0) -> None:
             'sum(increase(http_requests_total{service="checkout-api",status=~"5.."}[2m]))'
         )
         > 0,
+        "none": lambda: _first_value(RPS) > 8,
     }
     check = checks.get(fault)
     if check is None:
