@@ -17,7 +17,7 @@ from prometheus_client.parser import text_string_to_metric_families
 
 from checkout_api import logs
 from checkout_api.app import create_app
-from checkout_api.metrics import CONTRACT_METRICS, SERVICE
+from checkout_api.metrics import CONTRACT_METRICS, DB_POOL_CHECKED_OUT, SERVICE
 
 CHECKOUT = {"service": SERVICE, "route": "/checkout", "method": "POST"}
 
@@ -137,3 +137,18 @@ def test_route_label_is_a_template_never_a_raw_path(client: TestClient) -> None:
 def test_healthz_admits_when_there_is_no_database(client: TestClient) -> None:
     """The stand-in pool must be visible, or `make gate-w1` could pass on a NullPool."""
     assert client.get("/healthz").json() == {"status": "ok", "db": "absent"}
+
+
+def test_db_leak_climbs_the_pool_gauge_and_never_gives_it_back(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F2: checked_out rises with every request and stays — the only signal the case has."""
+    gauge = DB_POOL_CHECKED_OUT.labels(service=SERVICE)
+    gauge.set(0)
+    monkeypatch.setenv("FAULT", "db_leak")
+
+    for _ in range(3):
+        assert client.post("/checkout", json={"item_id": "sku-1"}).status_code == 200
+
+    assert REGISTRY.get_sample_value("db_pool_checked_out", {"service": SERVICE}) == 3.0
+    gauge.set(0)  # shared REGISTRY: do not leak F2's state into the next test

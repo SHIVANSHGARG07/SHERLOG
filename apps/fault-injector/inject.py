@@ -34,7 +34,7 @@ ANNOTATION = "sherlog.io/git-sha"
 GOOD_SHA = "a1b2c3d4"
 BAD_SHA = "badc0de"
 
-FAULTS = {"bad_deploy": BAD_SHA}
+FAULTS = {"bad_deploy": BAD_SHA, "db_leak": GOOD_SHA}
 
 
 def _kubectl(*args: str) -> str:

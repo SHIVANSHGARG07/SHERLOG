@@ -20,6 +20,7 @@ from typing import Any
 from psycopg import Connection
 from psycopg_pool import ConnectionPool
 
+from checkout_api.faults import Fault, current_fault
 from checkout_api.metrics import DB_POOL_CHECKED_OUT, DB_POOL_SIZE, SERVICE
 
 DEFAULT_POOL_SIZE = 5
@@ -34,6 +35,9 @@ class Database:
         self._pool: ConnectionPool[Any] | None = None
         if url:
             self._pool = ConnectionPool(url, min_size=1, max_size=size, open=True)
+        # F2: connections borrowed and never given back. Held only so the garbage collector
+        # does not close them for us and hide the leak.
+        self._leaked: list[Connection[Any]] = []
         DB_POOL_SIZE.labels(service=SERVICE).set(size)
 
     @classmethod
@@ -49,6 +53,16 @@ class Database:
     def acquire(self) -> Iterator[Connection[Any] | None]:
         """Borrow a connection. The gauge moves whether or not a server is behind it."""
         gauge = DB_POOL_CHECKED_OUT.labels(service=SERVICE)
+        if current_fault() is Fault.DB_LEAK:
+            # F2: every request takes a connection and never returns it. checked_out climbs
+            # to the ceiling and stays; once the pool is empty, borrows time out and the
+            # request fails as a 500. That is the whole fault — no deploy, no new sha.
+            gauge.inc()
+            if self._pool is not None:
+                self._leaked.append(self._pool.getconn())
+            yield None
+            return
+
         gauge.inc()
         try:
             if self._pool is None:

@@ -22,6 +22,7 @@ from typing import cast
 class Fault(StrEnum):
     NONE = "none"
     BAD_DEPLOY = "bad_deploy"
+    DB_LEAK = "db_leak"
 
 
 @dataclass(frozen=True, slots=True)
