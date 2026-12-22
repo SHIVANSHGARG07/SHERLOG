@@ -108,6 +108,21 @@ def _judge_pod_health(results: list[ToolResult]) -> Judgement:
     return Verdict.CONTRADICTED, [], [f"E{_PODS + 1}"]
 
 
+def _judge_dependency(results: list[ToolResult]) -> Judgement:
+    """DEPENDENCY: the app is failing to reach its database while its own pool is not full."""
+    fingerprints = [str(row.get("fingerprint", "")) for row in results[_EF].rows]
+    if not fingerprints:
+        return Verdict.INCONCLUSIVE, [], [f"E{_EF + 1}"]
+    db_error = any(
+        "PoolTimeout" in fp or "OperationalError" in fp or "connection" in fp.lower()
+        for fp in fingerprints
+    )
+    pool_not_full = _value(results[_POOL]) < POOL_SATURATED
+    if db_error and pool_not_full:
+        return Verdict.PREDICTED, [f"E{_EF + 1}", f"E{_POOL + 1}"], []
+    return Verdict.CONTRADICTED, [], [f"E{_EF + 1}", f"E{_POOL + 1}"]
+
+
 def _judge_pool(results: list[ToolResult]) -> Judgement:
     if not results[_POOL].rows:
         return Verdict.INCONCLUSIVE, [], [f"E{_POOL + 1}"]
@@ -159,6 +174,14 @@ _TESTS: dict[Category, tuple[TestSpec, ...]] = {
             query="list_pods",
             prediction="pods are being killed with last_reason OOMKilled",
             judge=_judge_pod_health,
+        ),
+    ),
+    Category.DEPENDENCY: (
+        TestSpec(
+            tool=Source.LOKI,
+            query="error_fingerprints",
+            prediction="the app cannot reach its database while its own pool is not full",
+            judge=_judge_dependency,
         ),
     ),
 }

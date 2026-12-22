@@ -160,6 +160,9 @@ def wait_for_fault(fault: str, timeout_s: float = 300.0) -> None:
         "oom": lambda: _first_value(
             'sum(increase(kube_pod_container_status_restarts_total{pod=~"checkout-api.*"}[5m]))'
         )
+        > 0,        "downstream_db": lambda: _first_value(
+            'sum(increase(http_requests_total{service="checkout-api",status=~"5.."}[2m]))'
+        )
         > 0,
     }
     check = checks.get(fault)

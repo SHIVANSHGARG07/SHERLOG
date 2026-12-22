@@ -204,3 +204,19 @@ def test_f3_reads_the_oomkill_from_kubernetes_not_from_a_deploy() -> None:
     assert not report.abstained
     bad_deploy = next(h for h in out["hypotheses"] if h.category is Category.BAD_DEPLOY)
     assert bad_deploy.status is HypothesisStatus.RULED_OUT
+
+
+def test_d4_points_at_the_database_not_at_the_app() -> None:
+    """D4's trap: restart the app (it is only the victim) — the pool is empty, not full."""
+    replay = Replay.from_dir(ROOT / "fixtures" / "d4")
+    backend = ScriptedBackend(
+        [drafts(Category.DEPENDENCY, Category.BAD_DEPLOY, Category.RESOURCE_LEAK)]
+    )
+
+    out = build_graph(backend, replay).invoke({"incident": replay.incident})
+    report = out["report"]
+
+    assert report is not None and report.category is Category.DEPENDENCY
+    assert not report.abstained
+    leak = next(h for h in out["hypotheses"] if h.category is Category.RESOURCE_LEAK)
+    assert leak.status is HypothesisStatus.RULED_OUT

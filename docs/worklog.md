@@ -4,6 +4,9 @@ Autonomous session, newest entries on top. Timestamps are UTC.
 
 ## 2026-12-22
 
+- **15:24** — D4 recorded: injector scales postgres to 0 (app untouched, same sha); DEPENDENCY judge reads the error fingerprint (PoolTimeout / connection) AND pool not saturated — that is what separates it from F2. Graph on fixtures/d4: category dependency, bad_deploy + resource_leak ruled out, harness pass, replay 11/0.
+- **15:25** — Caveat noted: error_fingerprints looks back 30m, so fixtures recorded within 30m of each other inherit earlier faults' errors (d4 sees F1's AttributeError). Harmless for the judges so far; future recordings should be spaced or use a clean window.
+
 - **15:20** — F3 recorded: injector sets memory limit 16Mi/32Mi (same git sha), `rollout status` is skipped for oom because OOMing pods never become ready; INFRA test reads `last_reason == OOMKilled` from list_pods. Graph on fixtures/f3: category infra, bad_deploy ruled out, harness pass, replay 11 calls / 0 mismatches.
 
 - **14:52** — Session start. HEAD `831e0ec` (F2 victim fault pushed), tree clean. Plan: rollout-history evidence → honest "new deploy" judge → re-record F1 + record F2 → verify with `make check` and CI.

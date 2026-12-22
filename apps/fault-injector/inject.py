@@ -49,6 +49,10 @@ def _kubectl(*args: str) -> str:
     return result.stdout
 
 
+def _scale(deployment: str, replicas: int) -> None:
+    _kubectl("scale", "deployment", deployment, f"--replicas={replicas}")
+
+
 def _roll(sha: str, fault: str) -> None:
     """The single patch that makes (or unmakes) the deploy."""
     version = sha[:7]
@@ -113,15 +117,21 @@ def main(argv: list[str]) -> int:
 
     if command == "inject":
         fault = argv[2] if len(argv) > 2 else "bad_deploy"
+        if fault == "downstream_db":
+            # D4: the datastore is the culprit; the app is only the victim. No app change —
+            # scaling Postgres to zero is the whole fault.
+            _scale("postgres", 0)
+            return 0
         if fault not in FAULTS:
-            # F2/F3 are W5 work (design §10). Refusing loudly beats injecting a no-op that
-            # looks like a successful fault.
-            print(f"FAIL: fault {fault!r} is not wired yet (W5). Known: {sorted(FAULTS)}")
+            # Not wired yet — refusing loudly beats injecting a no-op that looks like a
+            # successful fault.
+            print(f"FAIL: fault {fault!r} is not wired yet. Known: {sorted(FAULTS)}")
             return 2
         _roll(FAULTS[fault], fault)
         return 0
 
     if command == "heal":
+        _scale("postgres", 1)
         _roll(GOOD_SHA, "none")
         return 0
 
