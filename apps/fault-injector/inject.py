@@ -32,6 +32,7 @@ ANNOTATION = "sherlog.io/git-sha"
 
 # Both are real-looking short shas; F1's is deliberately recognisable in a demo.
 GOOD_SHA = "a1b2c3d4"
+INNOCENT_SHA = "1a0ce07"
 BAD_SHA = "badc0de"
 
 FAULTS = {"bad_deploy": BAD_SHA, "db_leak": GOOD_SHA, "oom": GOOD_SHA}
@@ -125,6 +126,12 @@ def main(argv: list[str]) -> int:
         if fault == "none":
             # D3: nothing is broken. The scenario is twice the requests, same error ratio.
             _scale("loadgen", 2)
+            return 0
+        if fault == "db_leak_with_innocent_deploy":
+            # D1: a deploy that changed nothing relevant lands first; the pool leak starts
+            # afterwards with the same sha, so the deploy's sha never changes at onset.
+            _roll(INNOCENT_SHA, "none")
+            _roll(INNOCENT_SHA, "db_leak")
             return 0
         if fault not in FAULTS:
             # Not wired yet — refusing loudly beats injecting a no-op that looks like a

@@ -236,3 +236,19 @@ def test_d3_calls_traffic_traffic_and_does_not_roll_back() -> None:
     assert not report.abstained
     deploy = next(h for h in out["hypotheses"] if h.category is Category.BAD_DEPLOY)
     assert deploy.status is HypothesisStatus.RULED_OUT
+
+
+def test_d1_rules_out_the_innocent_deploy_whichever_way_round_it_lists() -> None:
+    """D1's trap: a deploy happened, so the deploy must be the cause. The sha says otherwise."""
+    for order in (
+        (Category.RESOURCE_LEAK, Category.BAD_DEPLOY, Category.DEPENDENCY),
+        (Category.BAD_DEPLOY, Category.RESOURCE_LEAK, Category.DEPENDENCY),
+    ):
+        replay = Replay.from_dir(ROOT / "fixtures" / "d1")
+        backend = ScriptedBackend([drafts(*order)])
+        out = build_graph(backend, replay).invoke({"incident": replay.incident})
+        report = out["report"]
+
+        assert report is not None and report.category is Category.RESOURCE_LEAK, order
+        deploy = next(h for h in out["hypotheses"] if h.category is Category.BAD_DEPLOY)
+        assert deploy.status is HypothesisStatus.RULED_OUT, order

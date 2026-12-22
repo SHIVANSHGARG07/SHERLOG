@@ -189,3 +189,15 @@ def test_d3_passes_end_to_end_from_its_committed_fixture() -> None:
     verdict = run_case(d3, contract, backend)
 
     assert verdict.status == "pass", verdict.problems
+
+
+def test_d1_passes_end_to_end_from_its_committed_fixture() -> None:
+    contract = load_contract()
+    d1 = next(c for c in contract.cases if c.id == "D1")
+    backend = ScriptedBackend(
+        [batch(Category.RESOURCE_LEAK, Category.BAD_DEPLOY, Category.DEPENDENCY)]
+    )
+
+    verdict = run_case(d1, contract, backend)
+
+    assert verdict.status == "pass", verdict.problems

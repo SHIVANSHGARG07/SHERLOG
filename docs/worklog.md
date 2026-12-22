@@ -3,6 +3,7 @@
 Autonomous session, newest entries on top. Timestamps are UTC.
 
 ## 2026-12-22
+- **17:50** — D1 recorded: injector runs an innocent deploy (sha 1a0ce07) then db_leak with the same sha; history shows rev 24 and 25 both 1a0ce07, so BAD_DEPLOY is ruled out by the same-sha rule in either hypothesis order. resource_leak supported, harness pass. Fixtures: F1, F2, F3, D1, D3, D4 (6/8). Remaining: D2 (noisy neighbour), D5 (inconclusive), then ADR-0003 rubric weights and the model backend.
 - **15:30** — README W4 status updated (5/8 fixtures). Pushed: f6a883d (rollout history + F2), 8cef017 (F3), 1580d58 (D4), 5ce023b (D3). Next: D1 needs a rubric that breaks the bad_deploy/resource_leak tie; D2 needs a noisy neighbour pod; D5 an ambiguous scenario; then D3 model backend and the CI eval workflow.
 
 - **15:27** — D3 recorded: injector `none` scales loadgen to 2 (twice the requests, no fault); TRAFFIC judge requires rps >= 7 while the error ratio is < 2%. Graph on fixtures/d3: traffic supported, bad_deploy + resource_leak ruled out, harness pass, replay 11/0. Fixtures now: F1, F2, F3, D3, D4 (5/8).

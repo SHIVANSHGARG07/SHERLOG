@@ -1,0 +1,483 @@
+{
+  "calls": [
+    {
+      "args": {
+        "minutes": 30,
+        "selector": "{namespace=\"sherlog\", level=\"error\"}"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-22T17:49:22.447149Z",
+        "duration_ms": 4,
+        "query": "{namespace=\"sherlog\", level=\"error\"}",
+        "rows": [
+          {
+            "count": 2,
+            "fingerprint": "PoolTimeout:getconn:couldn't get a connection after N.N sec",
+            "sample": "Traceback (most recent call last):\n  File \"/usr/local/lib/python3.12/site-packages/psycopg_pool/pool.py\", line 215, in getconn\n    return self._getconn_with_check_loop(deadline)\n           ^^^^^^^^^^^"
+          }
+        ],
+        "source": "loki",
+        "summary": "1 distinct fingerprints in 30m of {namespace=\"sherlog\", level=\"error\"}",
+        "total_matches": 1,
+        "truncated": false
+      },
+      "seq": 1,
+      "tool": "error_fingerprints"
+    },
+    {
+      "args": {
+        "limit": 20,
+        "minutes": 30,
+        "selector": "{namespace=\"sherlog\", level=\"error\"}"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-22T17:49:22.451790Z",
+        "duration_ms": 4,
+        "query": "{namespace=\"sherlog\", level=\"error\"}",
+        "rows": [
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "PoolTimeout:getconn:couldn't get a connection after N.N sec",
+              "instance": "sherlog/checkout-api-bff54b684-9g4mr:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-bff54b684-9g4mr",
+              "service_name": "checkout-api",
+              "version": "1a0ce07"
+            },
+            "line": "{\"ts\":\"2026-12-22T17:49:07.972Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"1a0ce07\",\"git_sha\":\"1a0ce07\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":30001.092,\"fingerprint\":\"PoolTimeout:getconn:couldn't get a connection after N.N sec\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/usr/local/lib/python3.12/site-packages/psycopg_pool/pool.py\\\", line 215, in getconn\\n    return self._getconn_with_check_loop(deadline)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/psycopg_pool/pool.py\\\", line 227, in _getconn_with_check_loop\\n    conn = self._getconn_unchecked(deadline - monotonic())\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/psycopg_pool/pool.py\\\", line 272, in _getconn_unchecked\\n    conn = pos.wait(timeout=timeout)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/psycopg_pool/pool.py\\\", line 939, in wait\\n    raise self.error\\npsycopg_pool.PoolTimeout: couldn't get a connection after 30.00 sec\\n\\nThe above exception was the direct cause of the following exception:\\n\\nTraceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 109, in checkout\\n    with database.acquire() as conn:\\n         ^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/contextlib.py\\\", line 137, in __enter__\\n    return next(self.gen)\\n           ^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/db.py\\\", line 62, in acquire\\n    self._leaked.append(self._pool.getconn())\\n                        ^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/psycopg_pool/pool.py\\\", line 219, in getconn\\n    raise PoolTimeout(\\npsycopg_pool.PoolTimeout: couldn't get a connection after 30.00 sec\\n\"}\n",
+            "ts": "1797961747974293658"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "PoolTimeout:getconn:couldn't get a connection after N.N sec",
+              "instance": "sherlog/checkout-api-bff54b684-9g4mr:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-bff54b684-9g4mr",
+              "service_name": "checkout-api",
+              "version": "1a0ce07"
+            },
+            "line": "{\"ts\":\"2026-12-22T17:48:58.802Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"1a0ce07\",\"git_sha\":\"1a0ce07\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":30001.209,\"fingerprint\":\"PoolTimeout:getconn:couldn't get a connection after N.N sec\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/usr/local/lib/python3.12/site-packages/psycopg_pool/pool.py\\\", line 215, in getconn\\n    return self._getconn_with_check_loop(deadline)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/psycopg_pool/pool.py\\\", line 227, in _getconn_with_check_loop\\n    conn = self._getconn_unchecked(deadline - monotonic())\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/psycopg_pool/pool.py\\\", line 272, in _getconn_unchecked\\n    conn = pos.wait(timeout=timeout)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/psycopg_pool/pool.py\\\", line 939, in wait\\n    raise self.error\\npsycopg_pool.PoolTimeout: couldn't get a connection after 30.00 sec\\n\\nThe above exception was the direct cause of the following exception:\\n\\nTraceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 109, in checkout\\n    with database.acquire() as conn:\\n         ^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/contextlib.py\\\", line 137, in __enter__\\n    return next(self.gen)\\n           ^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/db.py\\\", line 62, in acquire\\n    self._leaked.append(self._pool.getconn())\\n                        ^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/psycopg_pool/pool.py\\\", line 219, in getconn\\n    raise PoolTimeout(\\npsycopg_pool.PoolTimeout: couldn't get a connection after 30.00 sec\\n\"}\n",
+            "ts": "1797961738806431950"
+          }
+        ],
+        "source": "loki",
+        "summary": "2 log lines for {namespace=\"sherlog\", level=\"error\"} over the last 30m",
+        "total_matches": 2,
+        "truncated": false
+      },
+      "seq": 2,
+      "tool": "query_logs"
+    },
+    {
+      "args": {
+        "query": "sum(rate(http_requests_total{service=\"checkout-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"checkout-api\"}[5m]))"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-22T17:49:22.453094Z",
+        "duration_ms": 1,
+        "query": "sum(rate(http_requests_total{service=\"checkout-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"checkout-api\"}[5m]))",
+        "rows": [
+          {
+            "metric": {},
+            "value": "0.001207460028508668"
+          }
+        ],
+        "source": "prom",
+        "summary": "1 series at the current instant",
+        "total_matches": 1,
+        "truncated": false
+      },
+      "seq": 3,
+      "tool": "instant_query"
+    },
+    {
+      "args": {
+        "minutes": 30,
+        "query": "sum(rate(http_requests_total{service=\"checkout-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"checkout-api\"}[5m]))",
+        "step_s": 60
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-22T17:49:22.474555Z",
+        "duration_ms": 21,
+        "query": "sum(rate(http_requests_total{service=\"checkout-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"checkout-api\"}[5m]))",
+        "rows": [
+          {
+            "metric": {},
+            "values": [
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0.0012075141272847075"
+            ]
+          }
+        ],
+        "source": "prom",
+        "summary": "1 series over 30m at 60s resolution",
+        "total_matches": 1,
+        "truncated": false
+      },
+      "seq": 4,
+      "tool": "range_query"
+    },
+    {
+      "args": {
+        "query": "sum(rate(http_requests_total{service=\"checkout-api\"}[1m]))"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-22T17:49:22.475608Z",
+        "duration_ms": 0,
+        "query": "sum(rate(http_requests_total{service=\"checkout-api\"}[1m]))",
+        "rows": [
+          {
+            "metric": {},
+            "value": "0.8321188888888889"
+          }
+        ],
+        "source": "prom",
+        "summary": "1 series at the current instant",
+        "total_matches": 1,
+        "truncated": false
+      },
+      "seq": 5,
+      "tool": "instant_query"
+    },
+    {
+      "args": {
+        "query": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout-api\"}[5m])))"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-22T17:49:22.477038Z",
+        "duration_ms": 1,
+        "query": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout-api\"}[5m])))",
+        "rows": [
+          {
+            "metric": {},
+            "value": "0.0812439961658274"
+          }
+        ],
+        "source": "prom",
+        "summary": "1 series at the current instant",
+        "total_matches": 1,
+        "truncated": false
+      },
+      "seq": 6,
+      "tool": "instant_query"
+    },
+    {
+      "args": {
+        "query": "db_pool_checked_out{service=\"checkout-api\"}"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-22T17:49:22.477748Z",
+        "duration_ms": 0,
+        "query": "db_pool_checked_out{service=\"checkout-api\"}",
+        "rows": [
+          {
+            "metric": {
+              "__name__": "db_pool_checked_out",
+              "instance": "10.244.0.83:8000",
+              "job": "checkout-api",
+              "namespace": "sherlog",
+              "pod": "checkout-api-bff54b684-9g4mr",
+              "service": "checkout-api",
+              "version": "1a0ce07"
+            },
+            "value": "8"
+          },
+          {
+            "metric": {
+              "__name__": "db_pool_checked_out",
+              "instance": "10.244.0.84:8000",
+              "job": "checkout-api",
+              "namespace": "sherlog",
+              "pod": "checkout-api-bff54b684-6vglm",
+              "service": "checkout-api",
+              "version": "1a0ce07"
+            },
+            "value": "5"
+          },
+          {
+            "metric": {
+              "__name__": "db_pool_checked_out",
+              "instance": "10.244.0.85:8000",
+              "job": "checkout-api",
+              "namespace": "sherlog",
+              "pod": "checkout-api-bff54b684-r44vm",
+              "service": "checkout-api",
+              "version": "1a0ce07"
+            },
+            "value": "3"
+          }
+        ],
+        "source": "prom",
+        "summary": "3 series at the current instant",
+        "total_matches": 3,
+        "truncated": false
+      },
+      "seq": 7,
+      "tool": "instant_query"
+    },
+    {
+      "args": {
+        "service": "checkout-api"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-22T17:49:22.552047Z",
+        "duration_ms": 74,
+        "query": "get pods -l app=checkout-api",
+        "rows": [
+          {
+            "git_sha": "1a0ce07",
+            "last_reason": "",
+            "phase": "Running",
+            "pod": "checkout-api-bff54b684-6vglm",
+            "ready": true,
+            "restarts": 0,
+            "version": "1a0ce07"
+          },
+          {
+            "git_sha": "1a0ce07",
+            "last_reason": "",
+            "phase": "Running",
+            "pod": "checkout-api-bff54b684-9g4mr",
+            "ready": true,
+            "restarts": 0,
+            "version": "1a0ce07"
+          },
+          {
+            "git_sha": "1a0ce07",
+            "last_reason": "",
+            "phase": "Running",
+            "pod": "checkout-api-bff54b684-r44vm",
+            "ready": true,
+            "restarts": 0,
+            "version": "1a0ce07"
+          }
+        ],
+        "source": "k8s",
+        "summary": "3 pods, 3 ready, 0 restarts, 0 OOMKilled",
+        "total_matches": 3,
+        "truncated": false
+      },
+      "seq": 8,
+      "tool": "list_pods"
+    },
+    {
+      "args": {
+        "service": "checkout-api"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-22T17:49:22.598446Z",
+        "duration_ms": 46,
+        "query": "get deployment checkout-api",
+        "rows": [
+          {
+            "available": 3,
+            "deployment": "checkout-api",
+            "git_sha": "1a0ce07",
+            "image": "sherlog/checkout-api:dev",
+            "ready_replicas": 3,
+            "revision": 25,
+            "updated_replicas": 3
+          }
+        ],
+        "source": "k8s",
+        "summary": "deployment checkout-api at revision 25, sha 1a0ce07, 3 ready",
+        "total_matches": 1,
+        "truncated": false
+      },
+      "seq": 9,
+      "tool": "recent_rollouts"
+    },
+    {
+      "args": {
+        "limit": 5
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-22T17:49:22.600811Z",
+        "duration_ms": 2,
+        "query": "git log -n5",
+        "rows": [
+          {
+            "author": "Claude",
+            "committed_at": "2026-12-22T15:30:01+00:00",
+            "sha": "cf67272c60efffbdf7a83bd7a44302961ed22cb3",
+            "short_sha": "cf67272",
+            "subject": "docs: W4 status 5/8 fixtures, worklog for the session"
+          },
+          {
+            "author": "Claude",
+            "committed_at": "2026-12-22T15:28:13+00:00",
+            "sha": "5ce023b7246f00e73f740a86c4c22607578cd58c",
+            "short_sha": "5ce023b",
+            "subject": "feat(w4): D3 (traffic surge) \u2014 twice the requests, nothing is broken"
+          },
+          {
+            "author": "Claude",
+            "committed_at": "2026-12-22T15:24:40+00:00",
+            "sha": "1580d58e5a9eff0122e01ea98792498ae76fca8d",
+            "short_sha": "1580d58",
+            "subject": "feat(w4): D4 (downstream_db) \u2014 the datastore is the culprit, the app is the victim"
+          },
+          {
+            "author": "Claude",
+            "committed_at": "2026-12-22T15:19:54+00:00",
+            "sha": "8cef0177121026b2383ba88857179b306a55a1fb",
+            "short_sha": "8cef017",
+            "subject": "feat(w4): F3 (oom) \u2014 the small memory limit is the fault, Kubernetes says OOMKilled"
+          },
+          {
+            "author": "Claude",
+            "committed_at": "2026-12-22T15:13:38+00:00",
+            "sha": "f6a883dae6865b905706fbc1bcadb86742a97f2f",
+            "short_sha": "f6a883d",
+            "subject": "feat(w4): rollout history proves a deploy is *new* \u2014 F1 and F2 recorded"
+          }
+        ],
+        "source": "git",
+        "summary": "5 commits, newest docs: W4 status 5/8 fixtures, worklog for the session",
+        "total_matches": 5,
+        "truncated": false
+      },
+      "seq": 10,
+      "tool": "recent_commits"
+    },
+    {
+      "args": {
+        "service": "checkout-api"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-22T17:49:22.651925Z",
+        "duration_ms": 51,
+        "query": "get replicasets -l app=checkout-api",
+        "rows": [
+          {
+            "created_at": "2026-12-08T18:43:43Z",
+            "git_sha": "badc0de",
+            "replicas": 0,
+            "replicaset": "checkout-api-797f4cd88c",
+            "revision": 16
+          },
+          {
+            "created_at": "2026-12-22T14:56:32Z",
+            "git_sha": "a1b2c3d4",
+            "replicas": 0,
+            "replicaset": "checkout-api-5c6545678",
+            "revision": 20
+          },
+          {
+            "created_at": "2026-12-22T15:16:50Z",
+            "git_sha": "a1b2c3d4",
+            "replicas": 0,
+            "replicaset": "checkout-api-6677cd6d7c",
+            "revision": 22
+          },
+          {
+            "created_at": "2026-12-08T18:18:56Z",
+            "git_sha": "a1b2c3d4",
+            "replicas": 0,
+            "replicaset": "checkout-api-6665499c66",
+            "revision": 23
+          },
+          {
+            "created_at": "2026-12-22T17:47:48Z",
+            "git_sha": "1a0ce07",
+            "replicas": 0,
+            "replicaset": "checkout-api-8dd677b64",
+            "revision": 24
+          },
+          {
+            "created_at": "2026-12-22T17:48:15Z",
+            "git_sha": "1a0ce07",
+            "replicas": 3,
+            "replicaset": "checkout-api-bff54b684",
+            "revision": 25
+          }
+        ],
+        "source": "k8s",
+        "summary": "6 revisions for checkout-api",
+        "total_matches": 6,
+        "truncated": false
+      },
+      "seq": 11,
+      "tool": "rollout_history"
+    }
+  ],
+  "incident": {
+    "alert_name": "HighErrorRate",
+    "annotations": {
+      "summary": "checkout-api 5xx ratio above 2% for 30s"
+    },
+    "baseline": {
+      "end": "2026-12-22T17:17:48.114998Z",
+      "start": "2026-12-21T17:17:48.114998Z"
+    },
+    "created_at": "2026-12-22T17:47:48.114998Z",
+    "id": "d1",
+    "labels": {
+      "service": "checkout-api",
+      "severity": "critical"
+    },
+    "service": "checkout-api",
+    "severity": "critical",
+    "window": {
+      "end": "2026-12-22T17:47:48.114998Z",
+      "start": "2026-12-22T17:17:48.114998Z"
+    }
+  },
+  "meta": {
+    "case_id": "D1",
+    "code_sha": "cf67272c",
+    "contract_version": 1,
+    "incident_id": "d1",
+    "model_backend": "none",
+    "notes": "recorded by `make record` against the live kind stack, db_leak_with_innocent_deploy injected",
+    "recorded_at": "2026-12-22T17:47:48.114998Z"
+  }
+}
