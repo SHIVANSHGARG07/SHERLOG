@@ -20,7 +20,7 @@ first *correct* action.
 | **W1** | Victim system + observability + bad deploy | ✅ `make up` green; `make gate-w1` 7/7 in 135 s |
 | **W2** | 4 MCP servers + record/replay | 🟡 4 servers + record/replay; first incident recorded (`fixtures/f1`) |
 | **W3** | Agent graph (F1 diagnosed from fixtures) | ✅ graph + falsification loop; F1 diagnosed offline from `fixtures/f1` |
-| W4 | Hypothesis loop + rubric + eval harness | ⬜ ← portfolio line |
+| **W4** | Hypothesis loop + rubric + eval harness | 🟡 harness + grader, 5/8 fixtures recorded (F1, F2, F3, D3, D4); model backend next ← portfolio line |
 | W5 | Approval gate + execute + verify | ⬜ |
 | W6 | UI + report + demo | ⬜ |
 
