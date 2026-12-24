@@ -74,8 +74,8 @@ replay: ## [W2] replay a recorded incident offline: make replay ID=f1-demo
 eval: ## [W4] run the 8-case suite offline (replay)
 	@$(UV) run python -m sherlog.evals.harness
 
-eval-cold: ## [W4] run the 8-case suite against the live model
-	@echo "FAIL: 'make eval-cold' lands in W4 — not implemented yet." >&2; exit 1
+eval-cold: ## [W4] run the 8-case suite against the configured model (SHERLOG_MODEL_* env)
+	@$(UV) run python -m sherlog.evals.harness
 
 psql: ## [W1] open the checkout database
 	@kubectl --context $(CONTEXT) -n $(NS) exec -it deploy/postgres -- psql -U sherlog -d checkout

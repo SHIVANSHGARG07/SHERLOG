@@ -27,6 +27,7 @@ from sherlog.evals.contract import (
 )
 from sherlog.graph.build import build_graph
 from sherlog.llm.base import ModelBackend
+from sherlog.llm.http import HttpBackend, ModelConfig
 from sherlog.mcp.journal import Replay
 from sherlog.schemas import Evidence, RcaReport
 
@@ -74,9 +75,7 @@ def grade_report(
     abstain_expected = expect.outcome is Outcome.ABSTAIN
 
     if report.abstained != abstain_expected:
-        problems.append(
-            f"outcome: abstained={report.abstained}, expected {expect.outcome.value}"
-        )
+        problems.append(f"outcome: abstained={report.abstained}, expected {expect.outcome.value}")
 
     if not report.abstained and report.category is not expect.category:
         problems.append(f"category: got {report.category.value}, expected {expect.category.value}")
@@ -128,7 +127,7 @@ def run_all(contract: EvalContract, backend_for: BackendFactory) -> list[CaseVer
 
 
 def _main() -> int:
-    """Report exactly what is missing, never a silent pass."""
+    """Run the exam against the configured model, or say exactly what is missing."""
     contract = load_contract()
     missing = [
         case.id
@@ -140,11 +139,26 @@ def _main() -> int:
             f"FAIL: {len(missing)}/{len(contract.cases)} cases have no recorded fixture: "
             f"{', '.join(missing)}"
         )
-    print(
-        "FAIL: no model backend configured — M1 measures the model, so a scripted backend "
-        "would be a lie (design D3)"
-    )
-    return 1
+        return 1
+
+    config = ModelConfig.from_env()
+    if config is None:
+        print(
+            "FAIL: no model backend configured — set SHERLOG_MODEL_BASE_URL, "
+            "SHERLOG_MODEL_API_KEY and SHERLOG_MODEL_NAME (design D3)"
+        )
+        return 1
+
+    backend = HttpBackend(config)
+    verdicts = run_all(contract, lambda _case: backend)
+    for verdict in verdicts:
+        detail = f" — {'; '.join(verdict.problems)}" if verdict.problems else ""
+        print(f"{verdict.case_id}: {verdict.status}{detail}")
+
+    passed = sum(1 for v in verdicts if v.status == "pass")
+    target = contract.limits.min_diagnosed
+    print(f"{passed}/{len(verdicts)} cases pass (M1 target {target}) — model {config.model}")
+    return 0 if passed >= target else 1
 
 
 if __name__ == "__main__":
