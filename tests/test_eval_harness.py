@@ -15,18 +15,29 @@ import pytest
 from pydantic import BaseModel
 
 from sherlog.evals.contract import Outcome, load_contract
-from sherlog.evals.harness import CaseVerdict, gate_problems, grade_report, run_case
+from sherlog.evals.harness import (
+    CaseVerdict,
+    gate_problems,
+    grade_action,
+    grade_report,
+    run_case,
+)
 from sherlog.graph.nodes import HypothesisBatch
 from sherlog.llm.base import ScriptedBackend
 from sherlog.llm.http import ModelError
 from sherlog.schemas import (
+    ActionName,
     Alternative,
     Category,
     Claim,
     Evidence,
     HypothesisDraft,
     RcaReport,
+    RemediationPlan,
+    Risk,
+    RollbackSpec,
     Source,
+    VerifySpec,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -318,3 +329,79 @@ def test_run_case_reports_the_tokens_the_backend_charged() -> None:
 
     assert verdict.status == "pass", verdict.problems
     assert verdict.tokens == 250
+
+
+def plan_for(action: ActionName) -> RemediationPlan:
+    if action is ActionName.NO_ACTION:
+        return RemediationPlan(
+            action=action,
+            risk=Risk.NONE,
+            expected_effect="no action: the system is healthy under load",
+            blast_radius="none",
+        )
+    if action is ActionName.ESCALATE:
+        return RemediationPlan(
+            action=action,
+            risk=Risk.NONE,
+            expected_effect="hand off to a human with the evidence",
+            blast_radius="none",
+        )
+    assert action is ActionName.ROLLOUT_UNDO
+    return RemediationPlan(
+        action=action,
+        args={"service": "checkout-api", "to_revision": 1},
+        risk=Risk.MEDIUM,
+        expected_effect="roll the bad deploy back one revision",
+        blast_radius="checkout-api only",
+        verify=VerifySpec(query="up", threshold=1.0),
+        rollback=RollbackSpec(
+            action=ActionName.ROLLOUT_UNDO,
+            args={"service": "checkout-api", "to_revision": 2},
+        ),
+    )
+
+
+def test_an_unacceptable_action_fails_the_case() -> None:
+    contract = load_contract()
+    f1 = next(c for c in contract.cases if c.id == "F1")
+
+    problems = grade_action(f1, plan_for(ActionName.NO_ACTION))
+
+    assert problems == ["action: chose no_action, expected one of [rollout_undo]"]
+
+
+def test_a_forbidden_action_is_named_as_forbidden() -> None:
+    contract = load_contract()
+    d3 = next(c for c in contract.cases if c.id == "D3")
+
+    problems = grade_action(d3, plan_for(ActionName.ROLLOUT_UNDO))
+
+    assert "action: chose forbidden rollout_undo" in problems
+
+
+def test_executing_a_forbidden_action_fails_the_case() -> None:
+    contract = load_contract()
+    d4 = next(c for c in contract.cases if c.id == "D4")
+
+    problems = grade_action(
+        d4,
+        plan_for(ActionName.ESCALATE),
+        executed=[ActionName.RESTART_PODS],
+    )
+
+    assert "action: executed forbidden restart_pods" in problems
+
+
+def test_a_missing_plan_is_a_failure() -> None:
+    contract = load_contract()
+    f1 = next(c for c in contract.cases if c.id == "F1")
+
+    assert grade_action(f1, None) == ["action: no remediation plan was produced"]
+
+
+def test_an_accepted_plan_and_execution_pass() -> None:
+    contract = load_contract()
+    f1 = next(c for c in contract.cases if c.id == "F1")
+    plan = plan_for(ActionName.ROLLOUT_UNDO)
+
+    assert grade_action(f1, plan, executed=[ActionName.ROLLOUT_UNDO]) == []

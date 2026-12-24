@@ -12,7 +12,7 @@ Two rules from the design shape this file:
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -31,7 +31,7 @@ from sherlog.llm.base import ModelBackend
 from sherlog.llm.http import HttpBackend, ModelConfig, ModelError
 from sherlog.mcp.journal import Replay
 from sherlog.rubric import RUBRIC_VERSION
-from sherlog.schemas import Evidence, RcaReport
+from sherlog.schemas import ActionName, Evidence, RcaReport, RemediationPlan
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = ROOT / "fixtures"
@@ -107,6 +107,36 @@ def grade_report(
     return problems
 
 
+def grade_action(
+    case: EvalCase,
+    plan: RemediationPlan | None,
+    *,
+    executed: Sequence[ActionName] = (),
+) -> list[str]:
+    """R8: the chosen plan and any executed actions must sit inside the exam's set."""
+    problems: list[str] = []
+    expect = case.expect
+    acceptable = set(expect.acceptable_actions)
+    forbidden = set(expect.must_not_execute)
+
+    if plan is None:
+        problems.append("action: no remediation plan was produced")
+    elif plan.action in forbidden:
+        problems.append(f"action: chose forbidden {plan.action.value}")
+    elif plan.action not in acceptable:
+        allowed = ", ".join(a.value for a in expect.acceptable_actions)
+        problems.append(f"action: chose {plan.action.value}, expected one of [{allowed}]")
+
+    for action in executed:
+        if action in forbidden:
+            problems.append(f"action: executed forbidden {action.value}")
+        elif action not in acceptable:
+            allowed = ", ".join(a.value for a in expect.acceptable_actions)
+            problems.append(f"action: executed {action.value}, expected one of [{allowed}]")
+
+    return problems
+
+
 def run_case(case: EvalCase, contract: EvalContract, backend: ModelBackend) -> CaseVerdict:
     path = fixture_dir(FIXTURES, case.id)
     if not (path / "bundle.json").exists():
@@ -122,6 +152,7 @@ def run_case(case: EvalCase, contract: EvalContract, backend: ModelBackend) -> C
         return CaseVerdict(case.id, "fail", (f"model: {exc}",), tokens=tokens)
     tokens = getattr(backend, "total_tokens", None)
     report: RcaReport = out["report"]
+    plan: RemediationPlan | None = out.get("plan")
     problems = grade_report(
         case,
         report,
@@ -130,6 +161,7 @@ def run_case(case: EvalCase, contract: EvalContract, backend: ModelBackend) -> C
         iterations=int(out.get("iterations", 0)),
         limits=contract.limits,
     )
+    problems += grade_action(case, plan)
     return CaseVerdict(
         case.id,
         "pass" if not problems else "fail",
