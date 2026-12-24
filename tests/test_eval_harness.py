@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from sherlog.evals.contract import Outcome, load_contract
-from sherlog.evals.harness import grade_report, run_case
+from sherlog.evals.harness import CaseVerdict, gate_problems, grade_report, run_case
 from sherlog.graph.nodes import HypothesisBatch
 from sherlog.llm.base import ScriptedBackend
 from sherlog.schemas import (
@@ -232,3 +232,32 @@ def test_d5_passes_end_to_end_from_its_committed_fixture() -> None:
     verdict = run_case(d5, contract, backend)
 
     assert verdict.status == "pass", verdict.problems
+    assert verdict.abstained is True
+
+
+def test_gate_requires_m1_and_the_m7_abstain_rate_counter_metric() -> None:
+    contract = load_contract()
+    limits = contract.limits
+
+    clean = [CaseVerdict(f"F{i}", "pass", ()) for i in range(7)] + [
+        CaseVerdict("D5", "pass", (), abstained=True)
+    ]
+    assert gate_problems(clean, limits) == []
+
+    # 6/8 pass clears M1, but 3 abstained reports (37.5%) must still fail M7.
+    too_many_abstains = [
+        CaseVerdict("F1", "pass", ()),
+        CaseVerdict("F2", "pass", ()),
+        CaseVerdict("F3", "pass", ()),
+        CaseVerdict("D1", "pass", ()),
+        CaseVerdict("D2", "pass", ()),
+        CaseVerdict("D5", "pass", (), abstained=True),
+        CaseVerdict("D3", "fail", ("outcome",), abstained=True),
+        CaseVerdict("D4", "fail", ("outcome",), abstained=True),
+    ]
+    problems = gate_problems(too_many_abstains, limits)
+    assert len(problems) == 1 and problems[0].startswith("M7"), problems
+
+    too_few_passes = [CaseVerdict(f"F{i}", "fail", ("bad",)) for i in range(5)] + clean[:3]
+    problems = gate_problems(too_few_passes, limits)
+    assert len(problems) == 1 and problems[0].startswith("M1"), problems

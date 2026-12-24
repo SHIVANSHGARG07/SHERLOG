@@ -186,13 +186,13 @@ must not be shipped inside the package.
 sherlog/
   src/sherlog/          # THE PRODUCT — one package, one venv, `uv run` everywhere
     schemas.py          # W0 ✅ frozen data model
-    evals/              # W0 ✅ contract · W4 harness + graders
-    graph/              # W3 state, nodes, routing, build
-    tools/              # W3 gateway: allowlist, dedupe cache, truncate, redact, budget
+    rubric.py           # W4 ✅ deterministic confidence rubric (ADR-0003)
+    evals/              # W0 ✅ contract · W4 ✅ harness + graders
+    graph/              # W3 ✅ state, nodes, routing, build
     remediation/        # W5 action executors + policy engine
-    llm/                # W3 provider adapters (free tier | ollama | anthropic)
-    mcp/                # W2 servers, run as `python -m sherlog.mcp.<name>`
-  service/              # W3 agent-service: FastAPI host for the graph (own process)
+    llm/                # W3 ✅ provider port + scripted/HTTP adapters
+    mcp/                # W2 ✅ servers + gateway (allowlist, dedupe, truncate, redact, budget), run as `python -m sherlog.mcp.<name>`
+  service/              # agent-service: FastAPI host for the graph (own process) — not built yet (W5/W6)
   apps/demo-app/        # W1 ✅ checkout-api: RED + pool gauges, JSON logs, F1 switch
   apps/fault-injector/  # W1 ✅ inject/heal — a real rollout, not a flag on a live pod
   platform/             # W1 ✅ kind/cluster.yaml + k8s/ manifests (see note below)
@@ -334,4 +334,5 @@ Six weeks at D5's effort model. Each week's gate is a command, not an opinion.
 | 0.5 | 2026-12-05 | Added the **fixture contract** (`src/sherlog/fixtures.py` + `fixtures/`): `bundle.json` = meta + incident + every recorded call. R12/M6 were promises without a format. Line 5 corrected to match the fold recorded in v0.4. |
 | 0.6 | 2026-12-08 | Added **§8.2 W1 telemetry contract**: every `SignalPacket` field mapped to exactly one query, with scrape 15s and retention. Resolves Q4/Q6 before W1 code, so the app, the Prometheus rules and W2's metrics server cannot drift apart. |
 | 0.7 | 2026-12-08 | **W1 built.** `apps/demo-app` (RED + pool gauges, JSON logs, F1 switch), `apps/fault-injector` (a real rollout carrying a new `git-sha`), `platform/` (kind + Prometheus + Alertmanager + Loki + Alloy + Grafana + kube-state-metrics), and a 7-assertion `make gate-w1`. §8.1 corrected where W1 landed differently: `platform/` is one `k8s/` dir of plain manifests, and `service/` moves to W3 — an empty shell has no gate. |
+| 0.8 | 2026-12-24 | **W2–W4 built.** 4 MCP servers + gateway + record/replay; LangGraph run loop with falsification; 8/8 fixtures recorded (F1–F3, D1–D5) and replaying offline; deterministic rubric (ADR-0003 signals + weights, ≥0.75 synthesise / <0.40 abstain) wired into the graph, replacing the v0 flat score; eval harness + grader + one OpenAI-compatible HTTP model adapter. F3/D3 re-recorded clean after cross-fixture log contamination was exposed by the rubric. Real M1 baseline pends a free-tier model key. |
 

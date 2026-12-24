@@ -18,15 +18,18 @@ first *correct* action.
 |---|---|---|
 | **W0** | Contracts: data model, eval contract, fixture contract, decisions | ✅ 5 / 5 — `make check` green |
 | **W1** | Victim system + observability + bad deploy | ✅ `make up` green; `make gate-w1` 7/7 in 135 s |
-| **W2** | 4 MCP servers + record/replay | 🟡 4 servers + record/replay; first incident recorded (`fixtures/f1`) |
-| **W3** | Agent graph (F1 diagnosed from fixtures) | ✅ graph + falsification loop; F1 diagnosed offline from `fixtures/f1` |
-| **W4** | Hypothesis loop + rubric + eval harness | 🟡 harness + grader, 5/8 fixtures recorded (F1, F2, F3, D3, D4); model backend next ← portfolio line |
+| **W2** | 4 MCP servers + record/replay | ✅ 4 servers + gateway + record/replay; 8 fixtures recorded and replaying offline (11 calls / 0 mismatches each) |
+| **W3** | Agent graph (F1 diagnosed from fixtures) | ✅ graph + falsification loop; every fixture diagnosed or abstained offline |
+| **W4** | Hypothesis loop + rubric + eval harness | 🟡 harness + grader + deterministic rubric + OpenAI-compatible adapter; 8/8 fixtures pass offline with a scripted backend; real M1 pending a model key ← portfolio line |
 | W5 | Approval gate + execute + verify | ⬜ |
 | W6 | UI + report + demo | ⬜ |
 
-**No agent yet.** The victim runs: `make up` builds `checkout-api`, applies the stack on kind, and
-`make inject FAULT=bad_deploy` performs the bad rollout the F1 case is written against. What does not
-exist yet is the thing that diagnoses it.
+**The graph replays every fixture offline, but no model has been measured yet.** The victim runs:
+`make up` builds `checkout-api`, applies the stack on kind, and `make inject FAULT=bad_deploy`
+performs the bad rollout the F1 case is written against. The graph and rubric run from committed
+fixtures with a scripted backend; `make eval` needs `SHERLOG_MODEL_BASE_URL`,
+`SHERLOG_MODEL_API_KEY` and `SHERLOG_MODEL_NAME` to measure a real model, and fails loudly without
+them.
 
 ## Documents
 

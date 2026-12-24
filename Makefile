@@ -71,10 +71,10 @@ record: ## [W2] record a live incident into fixtures/: make record ID=f1 CASE=F1
 replay: ## [W2] replay a recorded incident offline: make replay ID=f1-demo
 	@$(UV) run python -m sherlog.mcp.journal fixtures/$(or $(ID),f1-demo)
 
-eval: ## [W4] run the 8-case suite offline (replay)
+eval: ## [W4] run the 8-case suite from committed fixtures (needs SHERLOG_MODEL_* env)
 	@$(UV) run python -m sherlog.evals.harness
 
-eval-cold: ## [W4] run the 8-case suite against the configured model (SHERLOG_MODEL_* env)
+eval-cold: ## [W4] run the 8-case suite against the live model (needs SHERLOG_MODEL_* env)
 	@$(UV) run python -m sherlog.evals.harness
 
 psql: ## [W1] open the checkout database

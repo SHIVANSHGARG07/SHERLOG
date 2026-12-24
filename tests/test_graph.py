@@ -281,6 +281,30 @@ def test_d5_abstains_when_every_hypothesis_is_ruled_out() -> None:
     report = out["report"]
 
     assert report is not None and report.abstained is True
+    assert report.confidence == 0.0
     assert report.root_cause is None
     assert report.next_checks
     assert all(h.status is HypothesisStatus.RULED_OUT for h in out["hypotheses"])
+    assert all(h.confidence == 0.0 for h in out["hypotheses"])
+
+
+def test_confidence_is_scored_by_the_rubric_not_by_insertion_order() -> None:
+    """R5: supported hypotheses clear the 0.75 bar; ruled-out ones score zero."""
+    replay = Replay.from_dir(FIXTURE_DIR)
+    backend = ScriptedBackend(
+        [drafts(Category.BAD_DEPLOY, Category.RESOURCE_LEAK, Category.DEPENDENCY)]
+    )
+
+    out = build_graph(backend, replay).invoke({"incident": replay.incident})
+    report = out["report"]
+
+    assert report is not None and not report.abstained
+    assert report.confidence >= 0.75
+    assert all(
+        h.confidence >= 0.75
+        for h in out["hypotheses"]
+        if h.status is HypothesisStatus.SUPPORTED
+    )
+    assert all(
+        h.confidence == 0.0 for h in out["hypotheses"] if h.status is HypothesisStatus.RULED_OUT
+    )

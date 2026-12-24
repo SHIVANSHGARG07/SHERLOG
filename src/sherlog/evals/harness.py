@@ -29,6 +29,7 @@ from sherlog.graph.build import build_graph
 from sherlog.llm.base import ModelBackend
 from sherlog.llm.http import HttpBackend, ModelConfig
 from sherlog.mcp.journal import Replay
+from sherlog.rubric import RUBRIC_VERSION
 from sherlog.schemas import Evidence, RcaReport
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -42,6 +43,7 @@ class CaseVerdict:
     case_id: str
     status: str  # pass | fail | missing-fixture
     problems: tuple[str, ...]
+    abstained: bool = False
 
 
 def fixture_dir(fixtures_root: Path, case_id: str) -> Path:
@@ -119,11 +121,29 @@ def run_case(case: EvalCase, contract: EvalContract, backend: ModelBackend) -> C
         iterations=int(out.get("iterations", 0)),
         limits=contract.limits,
     )
-    return CaseVerdict(case.id, "pass" if not problems else "fail", tuple(problems))
+    return CaseVerdict(
+        case.id, "pass" if not problems else "fail", tuple(problems), abstained=report.abstained
+    )
 
 
 def run_all(contract: EvalContract, backend_for: BackendFactory) -> list[CaseVerdict]:
     return [run_case(case, contract, backend_for(case)) for case in contract.cases]
+
+
+def gate_problems(verdicts: list[CaseVerdict], limits: Limits) -> list[str]:
+    """M1 and the M7 counter-metric. An empty list means the suite clears the bar."""
+    problems: list[str] = []
+    passed = sum(1 for v in verdicts if v.status == "pass")
+    if passed < limits.min_diagnosed:
+        problems.append(f"M1: {passed}/{len(verdicts)} cases pass, target {limits.min_diagnosed}")
+    abstained = sum(1 for v in verdicts if v.abstained)
+    rate = abstained / len(verdicts) if verdicts else 0.0
+    if rate > limits.max_abstain_rate:
+        problems.append(
+            f"M7: abstain rate {rate:.2f} ({abstained}/{len(verdicts)}) "
+            f"exceeds {limits.max_abstain_rate}"
+        )
+    return problems
 
 
 def _main() -> int:
@@ -155,10 +175,17 @@ def _main() -> int:
         detail = f" — {'; '.join(verdict.problems)}" if verdict.problems else ""
         print(f"{verdict.case_id}: {verdict.status}{detail}")
 
+    problems = gate_problems(verdicts, contract.limits)
+    for problem in problems:
+        print(f"FAIL: {problem}")
+
     passed = sum(1 for v in verdicts if v.status == "pass")
     target = contract.limits.min_diagnosed
-    print(f"{passed}/{len(verdicts)} cases pass (M1 target {target}) — model {config.model}")
-    return 0 if passed >= target else 1
+    print(
+        f"{passed}/{len(verdicts)} cases pass (M1 target {target}) — "
+        f"model {config.model} · rubric {RUBRIC_VERSION}"
+    )
+    return 0 if not problems else 1
 
 
 if __name__ == "__main__":

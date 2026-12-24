@@ -1,12 +1,11 @@
-"""W3 v0 nodes: F1 end to end, from replayed telemetry to a cited report.
+"""The graph nodes: replayed telemetry in, a cited report or an abstain out.
 
 The shape is fixed by ADR-0001 and design §8: signals are assembled *before* any model call,
 hypothesising is separated from tool access, a hypothesis has to survive a falsifying test,
-and the model never states a confidence — the rubric does (`_confidence`).
+and the model never states a confidence — the rubric does (`sherlog.rubric`).
 
-v0 keeps the rubric deliberately dumb and deterministic: what is being proven here is the
-wiring and the invariants (citations, falsification, abstain), not the weights. W4 replaces
-`_confidence` with the real rubric and adds the eval harness.
+ADR-0003 routing: ≥ 0.75 synthesises an RCA; below 0.40 (or below 0.75 after the budget is
+spent) abstains with next checks rather than inventing a cause.
 """
 
 from __future__ import annotations
@@ -22,6 +21,7 @@ from sherlog.graph.state import GraphState
 from sherlog.llm.base import ModelBackend
 from sherlog.mcp import journal
 from sherlog.mcp.common import Gateway
+from sherlog.rubric import DEFAULT_RUBRIC, score_hypothesis
 from sherlog.schemas import (
     Alternative,
     Category,
@@ -233,15 +233,6 @@ def _value(result: ToolResult) -> float:
         return 0.0
 
 
-def _confidence(status: HypothesisStatus) -> float:
-    """Rubric v0: deterministic, never model-asserted (R5). W4 replaces the weights."""
-    if status is HypothesisStatus.SUPPORTED:
-        return 0.9
-    if status is HypothesisStatus.RULED_OUT:
-        return 0.1
-    return 0.2
-
-
 def _prompt(state: GraphState) -> str:
     incident: Incident = state["incident"]
     lines = [f"Alert {incident.alert_name} on {incident.service}."]
@@ -329,7 +320,7 @@ def build_nodes(backend: ModelBackend, replay: journal.Replay) -> dict[str, Node
                     id=h.id,
                     statement=h.statement,
                     category=h.category,
-                    confidence=_confidence(status),
+                    confidence=0.0,
                     supporting=supporting,
                     contradicting=contradicting,
                     tests=[*h.tests[:-1], decided],
@@ -337,14 +328,30 @@ def build_nodes(backend: ModelBackend, replay: journal.Replay) -> dict[str, Node
                     ruled_out_reason=reason,
                 )
             )
-        return {"hypotheses": evaluated, "iterations": state.get("iterations", 0) + 1}
+        rescored = [
+            h.model_copy(
+                update={
+                    "confidence": score_hypothesis(
+                        h,
+                        evidence=state["evidence"],
+                        hypotheses=evaluated,
+                        incident=state["incident"],
+                    ).total
+                }
+            )
+            for h in evaluated
+        ]
+        return {"hypotheses": rescored, "iterations": state.get("iterations", 0) + 1}
 
     def synthesise_rca(state: GraphState) -> dict[str, Any]:
         incident = state["incident"]
         hypotheses = state["hypotheses"]
         supported = [h for h in hypotheses if h.status is HypothesisStatus.SUPPORTED]
+        eligible = [
+            h for h in supported if h.confidence >= DEFAULT_RUBRIC.synthesise_threshold
+        ]
 
-        if not supported:
+        if not eligible:
             return {
                 "report": RcaReport(
                     incident_id=incident.id,
@@ -355,7 +362,7 @@ def build_nodes(backend: ModelBackend, replay: journal.Replay) -> dict[str, Node
                 )
             }
 
-        best = max(supported, key=lambda h: h.confidence)
+        best = max(eligible, key=lambda h: h.confidence)
         # The root cause rests on `supporting`; the timeline also shows the timing evidence
         # behind it — the error-ratio series (metrics) and the commit history (git). The
         # exam's must_cite_sources asks for all four families, and the deploy story is only
