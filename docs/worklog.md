@@ -3,6 +3,7 @@
 Autonomous session, newest entries on top. Timestamps are UTC.
 
 ## 2026-12-22
+- **15:36** — D2 recorded: new noisy-neighbour deployment (scaled 1 for the run) burns CPU alongside a bad_deploy (sha a1b2c3d4 -> badc0de). Graph: bad_deploy supported, infra + resource_leak ruled out, harness pass, replay 11/0. Fixtures 7/8 — only D5 (inconclusive) left.
 - **17:50** — D1 recorded: injector runs an innocent deploy (sha 1a0ce07) then db_leak with the same sha; history shows rev 24 and 25 both 1a0ce07, so BAD_DEPLOY is ruled out by the same-sha rule in either hypothesis order. resource_leak supported, harness pass. Fixtures: F1, F2, F3, D1, D3, D4 (6/8). Remaining: D2 (noisy neighbour), D5 (inconclusive), then ADR-0003 rubric weights and the model backend.
 - **15:30** — README W4 status updated (5/8 fixtures). Pushed: f6a883d (rollout history + F2), 8cef017 (F3), 1580d58 (D4), 5ce023b (D3). Next: D1 needs a rubric that breaks the bad_deploy/resource_leak tie; D2 needs a noisy neighbour pod; D5 an ambiguous scenario; then D3 model backend and the CI eval workflow.
 

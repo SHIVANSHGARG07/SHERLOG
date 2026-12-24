@@ -166,7 +166,10 @@ def wait_for_fault(fault: str, timeout_s: float = 300.0) -> None:
         > 0,
         "none": lambda: _first_value(RPS) > 8,
     }
-    aliases = {"db_leak_with_innocent_deploy": "db_leak"}
+    aliases = {
+        "db_leak_with_innocent_deploy": "db_leak",
+        "bad_deploy_with_noisy_neighbour": "bad_deploy",
+    }
     check = checks.get(aliases.get(fault, fault))
     if check is None:
         raise ValueError(f"no visibility check for fault {fault!r} — refusing to record blind")

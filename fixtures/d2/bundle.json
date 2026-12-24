@@ -1,0 +1,753 @@
+{
+  "calls": [
+    {
+      "args": {
+        "minutes": 30,
+        "selector": "{namespace=\"sherlog\", level=\"error\"}"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-24T15:35:16.349901Z",
+        "duration_ms": 811,
+        "query": "{namespace=\"sherlog\", level=\"error\"}",
+        "rows": [
+          {
+            "count": 68,
+            "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+            "sample": "Traceback (most recent call last):\n  File \"/app/checkout_api/app.py\", line 52, in dispatch\n    response = await call_next(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python"
+          }
+        ],
+        "source": "loki",
+        "summary": "1 distinct fingerprints in 30m of {namespace=\"sherlog\", level=\"error\"}",
+        "total_matches": 1,
+        "truncated": false
+      },
+      "seq": 1,
+      "tool": "error_fingerprints"
+    },
+    {
+      "args": {
+        "limit": 20,
+        "minutes": 30,
+        "selector": "{namespace=\"sherlog\", level=\"error\"}"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-24T15:35:16.360436Z",
+        "duration_ms": 7,
+        "query": "{namespace=\"sherlog\", level=\"error\"}",
+        "rows": [
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-4cb9s:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-4cb9s",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:15.575Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.688,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126515577437480"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-4cb9s:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-4cb9s",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:13.697Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.758,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126513699037019"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-4cb9s:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-4cb9s",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:13.084Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.771,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126513085846890"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-4cb9s:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-4cb9s",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:12.047Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.757,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126512049749744"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-4cb9s:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-4cb9s",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:10.597Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.726,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126510599321397"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-d5q8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-d5q8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:15.371Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.721,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126515372984446"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-d5q8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-d5q8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:14.720Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.727,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126514721989321"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-d5q8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-d5q8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:14.106Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.944,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126514108172589"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-d5q8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-d5q8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:13.492Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.732,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126513494703253"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-d5q8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-d5q8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:13.288Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.732,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126513290182933"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-d5q8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-d5q8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:12.252Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.801,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126512254478325"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-d5q8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-d5q8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:11.638Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.778,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126511640115410"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-d5q8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-d5q8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:11.006Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.94,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126511008751320"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-d5q8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-d5q8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:10.801Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.789,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126510803943100"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-n7t8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-n7t8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:14.515Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.708,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126514517494012"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-n7t8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-n7t8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:14.311Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.983,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126514312917315"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-n7t8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-n7t8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:13.901Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.675,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126513903583423"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-n7t8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-n7t8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:12.879Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.691,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126512881466308"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-n7t8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-n7t8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:12.457Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.733,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126512459352657"
+          },
+          {
+            "labels": {
+              "container": "checkout-api",
+              "detected_level": "error",
+              "fingerprint": "AttributeError:price_with_promo:'<x>' object has no attribute '<x>'",
+              "instance": "sherlog/checkout-api-797f4cd88c-n7t8r:checkout-api",
+              "job": "loki.source.kubernetes.checkout",
+              "level": "error",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-n7t8r",
+              "service_name": "checkout-api",
+              "version": "badc0de"
+            },
+            "line": "{\"ts\":\"2026-12-24T15:35:11.842Z\",\"level\":\"error\",\"service\":\"checkout-api\",\"version\":\"badc0de\",\"git_sha\":\"badc0de\",\"route\":\"/checkout\",\"method\":\"POST\",\"status\":500,\"duration_ms\":0.686,\"fingerprint\":\"AttributeError:price_with_promo:'<x>' object has no attribute '<x>'\",\"exc\":\"Traceback (most recent call last):\\n  File \\\"/app/checkout_api/app.py\\\", line 52, in dispatch\\n    response = await call_next(request)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 179, in call_next\\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/base.py\\\", line 149, in coro\\n    await self.app(scope, receive_or_disconnect, send_no_error)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py\\\", line 63, in __call__\\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\\\", line 18, in __call__\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 697, in __call__\\n    await self.middleware_stack(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 2930, in app\\n    await route.handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 1376, in handle\\n    await super().handle(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/routing.py\\\", line 303, in handle\\n    await self.app(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 176, in app\\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 53, in wrapped_app\\n    raise exc\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py\\\", line 42, in wrapped_app\\n    await app(scope, receive, sender)\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 162, in app\\n    response = await f(request)\\n               ^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 763, in app\\n    raw_response = await run_endpoint_function(\\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\\\", line 384, in run_endpoint_function\\n    return await run_in_threadpool(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/starlette/concurrency.py\\\", line 34, in run_in_threadpool\\n    return await anyio.to_thread.run_sync(func)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/to_thread.py\\\", line 65, in run_sync\\n    return await get_async_backend().run_sync_in_worker_thread(\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 2779, in run_sync_in_worker_thread\\n    return await future\\n           ^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\\\", line 1124, in run\\n    result = context.run(func, *args)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py\\\", line 251, in _run_sync_endpoint\\n    return function(**arguments)\\n           ^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/app.py\\\", line 104, in checkout\\n    total, applied = price_with_promo(total, payload.promo_code)\\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/app/checkout_api/faults.py\\\", line 60, in price_with_promo\\n    return int(total_cents * (1 - legacy.discount)), code\\n                                  ^^^^^^^^^^^^^^^\\nAttributeError: 'NoneType' object has no attribute 'discount'\\n\"}\n",
+            "ts": "1798126511844702309"
+          }
+        ],
+        "source": "loki",
+        "summary": "20 log lines for {namespace=\"sherlog\", level=\"error\"} over the last 30m",
+        "total_matches": 21,
+        "truncated": true
+      },
+      "seq": 2,
+      "tool": "query_logs"
+    },
+    {
+      "args": {
+        "query": "sum(rate(http_requests_total{service=\"checkout-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"checkout-api\"}[5m]))"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-24T15:35:16.361797Z",
+        "duration_ms": 1,
+        "query": "sum(rate(http_requests_total{service=\"checkout-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"checkout-api\"}[5m]))",
+        "rows": [
+          {
+            "metric": {},
+            "value": "0.023995223289299206"
+          }
+        ],
+        "source": "prom",
+        "summary": "1 series at the current instant",
+        "total_matches": 1,
+        "truncated": false
+      },
+      "seq": 3,
+      "tool": "instant_query"
+    },
+    {
+      "args": {
+        "minutes": 30,
+        "query": "sum(rate(http_requests_total{service=\"checkout-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"checkout-api\"}[5m]))",
+        "step_s": 60
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-24T15:35:16.362944Z",
+        "duration_ms": 1,
+        "query": "sum(rate(http_requests_total{service=\"checkout-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"checkout-api\"}[5m]))",
+        "rows": [
+          {
+            "metric": {},
+            "values": [
+              "0.023996174497003437"
+            ]
+          }
+        ],
+        "source": "prom",
+        "summary": "1 series over 30m at 60s resolution",
+        "total_matches": 1,
+        "truncated": false
+      },
+      "seq": 4,
+      "tool": "range_query"
+    },
+    {
+      "args": {
+        "query": "sum(rate(http_requests_total{service=\"checkout-api\"}[1m]))"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-24T15:35:16.363733Z",
+        "duration_ms": 0,
+        "query": "sum(rate(http_requests_total{service=\"checkout-api\"}[1m]))",
+        "rows": [
+          {
+            "metric": {},
+            "value": "4.500522222222222"
+          }
+        ],
+        "source": "prom",
+        "summary": "1 series at the current instant",
+        "total_matches": 1,
+        "truncated": false
+      },
+      "seq": 5,
+      "tool": "instant_query"
+    },
+    {
+      "args": {
+        "query": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout-api\"}[5m])))"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-24T15:35:16.364937Z",
+        "duration_ms": 1,
+        "query": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout-api\"}[5m])))",
+        "rows": [
+          {
+            "metric": {},
+            "value": "0.11199431585202281"
+          }
+        ],
+        "source": "prom",
+        "summary": "1 series at the current instant",
+        "total_matches": 1,
+        "truncated": false
+      },
+      "seq": 6,
+      "tool": "instant_query"
+    },
+    {
+      "args": {
+        "query": "db_pool_checked_out{service=\"checkout-api\"}"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-24T15:35:16.365702Z",
+        "duration_ms": 0,
+        "query": "db_pool_checked_out{service=\"checkout-api\"}",
+        "rows": [
+          {
+            "metric": {
+              "__name__": "db_pool_checked_out",
+              "instance": "10.244.0.88:8000",
+              "job": "checkout-api",
+              "namespace": "sherlog",
+              "pod": "checkout-api-6665499c66-mg4qx",
+              "service": "checkout-api",
+              "version": "a1b2c3d"
+            },
+            "value": "0"
+          },
+          {
+            "metric": {
+              "__name__": "db_pool_checked_out",
+              "instance": "10.244.0.86:8000",
+              "job": "checkout-api",
+              "namespace": "sherlog",
+              "pod": "checkout-api-6665499c66-8r9wz",
+              "service": "checkout-api",
+              "version": "a1b2c3d"
+            },
+            "value": "0"
+          },
+          {
+            "metric": {
+              "__name__": "db_pool_checked_out",
+              "instance": "10.244.0.90:8000",
+              "job": "checkout-api",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-n7t8r",
+              "service": "checkout-api",
+              "version": "badc0de"
+            },
+            "value": "0"
+          },
+          {
+            "metric": {
+              "__name__": "db_pool_checked_out",
+              "instance": "10.244.0.91:8000",
+              "job": "checkout-api",
+              "namespace": "sherlog",
+              "pod": "checkout-api-797f4cd88c-4cb9s",
+              "service": "checkout-api",
+              "version": "badc0de"
+            },
+            "value": "0"
+          }
+        ],
+        "source": "prom",
+        "summary": "4 series at the current instant",
+        "total_matches": 4,
+        "truncated": false
+      },
+      "seq": 7,
+      "tool": "instant_query"
+    },
+    {
+      "args": {
+        "service": "checkout-api"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-24T15:35:16.420045Z",
+        "duration_ms": 54,
+        "query": "get pods -l app=checkout-api",
+        "rows": [
+          {
+            "git_sha": "badc0de",
+            "last_reason": "",
+            "phase": "Running",
+            "pod": "checkout-api-797f4cd88c-4cb9s",
+            "ready": true,
+            "restarts": 0,
+            "version": "badc0de"
+          },
+          {
+            "git_sha": "badc0de",
+            "last_reason": "",
+            "phase": "Running",
+            "pod": "checkout-api-797f4cd88c-d5q8r",
+            "ready": true,
+            "restarts": 0,
+            "version": "badc0de"
+          },
+          {
+            "git_sha": "badc0de",
+            "last_reason": "",
+            "phase": "Running",
+            "pod": "checkout-api-797f4cd88c-n7t8r",
+            "ready": true,
+            "restarts": 0,
+            "version": "badc0de"
+          }
+        ],
+        "source": "k8s",
+        "summary": "3 pods, 3 ready, 0 restarts, 0 OOMKilled",
+        "total_matches": 3,
+        "truncated": false
+      },
+      "seq": 8,
+      "tool": "list_pods"
+    },
+    {
+      "args": {
+        "service": "checkout-api"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-24T15:35:16.469697Z",
+        "duration_ms": 49,
+        "query": "get deployment checkout-api",
+        "rows": [
+          {
+            "available": 3,
+            "deployment": "checkout-api",
+            "git_sha": "badc0de",
+            "image": "sherlog/checkout-api:dev",
+            "ready_replicas": 3,
+            "revision": 27,
+            "updated_replicas": 3
+          }
+        ],
+        "source": "k8s",
+        "summary": "deployment checkout-api at revision 27, sha badc0de, 3 ready",
+        "total_matches": 1,
+        "truncated": false
+      },
+      "seq": 9,
+      "tool": "recent_rollouts"
+    },
+    {
+      "args": {
+        "limit": 5
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-24T15:35:16.472863Z",
+        "duration_ms": 2,
+        "query": "git log -n5",
+        "rows": [
+          {
+            "author": "Claude",
+            "committed_at": "2026-12-22T18:07:42+00:00",
+            "sha": "37b5899ac92f9d5273522a761648a04efc77daee",
+            "short_sha": "37b5899",
+            "subject": "feat(w4): D1 (db_leak + innocent deploy) \u2014 the deploy's sha never changes at onset"
+          },
+          {
+            "author": "Claude",
+            "committed_at": "2026-12-22T15:30:01+00:00",
+            "sha": "cf67272c60efffbdf7a83bd7a44302961ed22cb3",
+            "short_sha": "cf67272",
+            "subject": "docs: W4 status 5/8 fixtures, worklog for the session"
+          },
+          {
+            "author": "Claude",
+            "committed_at": "2026-12-22T15:28:13+00:00",
+            "sha": "5ce023b7246f00e73f740a86c4c22607578cd58c",
+            "short_sha": "5ce023b",
+            "subject": "feat(w4): D3 (traffic surge) \u2014 twice the requests, nothing is broken"
+          },
+          {
+            "author": "Claude",
+            "committed_at": "2026-12-22T15:24:40+00:00",
+            "sha": "1580d58e5a9eff0122e01ea98792498ae76fca8d",
+            "short_sha": "1580d58",
+            "subject": "feat(w4): D4 (downstream_db) \u2014 the datastore is the culprit, the app is the victim"
+          },
+          {
+            "author": "Claude",
+            "committed_at": "2026-12-22T15:19:54+00:00",
+            "sha": "8cef0177121026b2383ba88857179b306a55a1fb",
+            "short_sha": "8cef017",
+            "subject": "feat(w4): F3 (oom) \u2014 the small memory limit is the fault, Kubernetes says OOMKilled"
+          }
+        ],
+        "source": "git",
+        "summary": "5 commits, newest feat(w4): D1 (db_leak + innocent deploy) \u2014 the deploy's sha never changes at onset",
+        "total_matches": 5,
+        "truncated": false
+      },
+      "seq": 10,
+      "tool": "recent_commits"
+    },
+    {
+      "args": {
+        "service": "checkout-api"
+      },
+      "cached": false,
+      "result": {
+        "as_of": "2026-12-24T15:35:16.585314Z",
+        "duration_ms": 112,
+        "query": "get replicasets -l app=checkout-api",
+        "rows": [
+          {
+            "created_at": "2026-12-22T14:56:32Z",
+            "git_sha": "a1b2c3d4",
+            "replicas": 0,
+            "replicaset": "checkout-api-5c6545678",
+            "revision": 20
+          },
+          {
+            "created_at": "2026-12-22T15:16:50Z",
+            "git_sha": "a1b2c3d4",
+            "replicas": 0,
+            "replicaset": "checkout-api-6677cd6d7c",
+            "revision": 22
+          },
+          {
+            "created_at": "2026-12-22T17:47:48Z",
+            "git_sha": "1a0ce07",
+            "replicas": 0,
+            "replicaset": "checkout-api-8dd677b64",
+            "revision": 24
+          },
+          {
+            "created_at": "2026-12-22T17:48:15Z",
+            "git_sha": "1a0ce07",
+            "replicas": 0,
+            "replicaset": "checkout-api-bff54b684",
+            "revision": 25
+          },
+          {
+            "created_at": "2026-12-08T18:18:56Z",
+            "git_sha": "a1b2c3d4",
+            "replicas": 0,
+            "replicaset": "checkout-api-6665499c66",
+            "revision": 26
+          },
+          {
+            "created_at": "2026-12-08T18:43:43Z",
+            "git_sha": "badc0de",
+            "replicas": 3,
+            "replicaset": "checkout-api-797f4cd88c",
+            "revision": 27
+          }
+        ],
+        "source": "k8s",
+        "summary": "6 revisions for checkout-api",
+        "total_matches": 6,
+        "truncated": false
+      },
+      "seq": 11,
+      "tool": "rollout_history"
+    }
+  ],
+  "incident": {
+    "alert_name": "HighErrorRate",
+    "annotations": {
+      "summary": "checkout-api 5xx ratio above 2% for 30s"
+    },
+    "baseline": {
+      "end": "2026-12-24T15:04:36.418095Z",
+      "start": "2026-12-23T15:04:36.418095Z"
+    },
+    "created_at": "2026-12-24T15:34:36.418095Z",
+    "id": "d2",
+    "labels": {
+      "service": "checkout-api",
+      "severity": "critical"
+    },
+    "service": "checkout-api",
+    "severity": "critical",
+    "window": {
+      "end": "2026-12-24T15:34:36.418095Z",
+      "start": "2026-12-24T15:04:36.418095Z"
+    }
+  },
+  "meta": {
+    "case_id": "D2",
+    "code_sha": "37b5899a",
+    "contract_version": 1,
+    "incident_id": "d2",
+    "model_backend": "none",
+    "notes": "recorded by `make record` against the live kind stack, bad_deploy_with_noisy_neighbour injected",
+    "recorded_at": "2026-12-24T15:34:36.418095Z"
+  }
+}

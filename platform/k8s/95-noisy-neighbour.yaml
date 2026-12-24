@@ -1,0 +1,30 @@
+# D2's distractor: an unrelated workload that burns CPU at the same moment as a bad deploy.
+#
+# It is a separate Deployment on purpose — not a flag on checkout-api — so the noisy pod
+# shows up as its own consumer in cluster metrics without touching the service under
+# investigation. Replicas start at 0; the injector scales it to 1 for the duration of D2.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: noisy-neighbour
+  namespace: sherlog
+  labels:
+    app: noisy-neighbour
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: noisy-neighbour
+  template:
+    metadata:
+      labels:
+        app: noisy-neighbour
+    spec:
+      containers:
+        - name: cpu-burner
+          image: sherlog/checkout-api:dev
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-c", "while True: pass"]
+          resources:
+            requests: {cpu: 200m, memory: 64Mi}
+            limits: {cpu: 1000m, memory: 128Mi}

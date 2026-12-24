@@ -252,3 +252,19 @@ def test_d1_rules_out_the_innocent_deploy_whichever_way_round_it_lists() -> None
         assert report is not None and report.category is Category.RESOURCE_LEAK, order
         deploy = next(h for h in out["hypotheses"] if h.category is Category.BAD_DEPLOY)
         assert deploy.status is HypothesisStatus.RULED_OUT, order
+
+
+def test_d2_lets_the_deploy_beat_the_noisy_neighbour() -> None:
+    """D2: a loud CPU graph arrives at the same moment; the changed git sha still wins."""
+    replay = Replay.from_dir(ROOT / "fixtures" / "d2")
+    backend = ScriptedBackend(
+        [drafts(Category.BAD_DEPLOY, Category.INFRA, Category.RESOURCE_LEAK)]
+    )
+
+    out = build_graph(backend, replay).invoke({"incident": replay.incident})
+    report = out["report"]
+
+    assert report is not None and report.category is Category.BAD_DEPLOY
+    assert not report.abstained
+    infra = next(h for h in out["hypotheses"] if h.category is Category.INFRA)
+    assert infra.status is HypothesisStatus.RULED_OUT

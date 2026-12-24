@@ -133,6 +133,12 @@ def main(argv: list[str]) -> int:
             _roll(INNOCENT_SHA, "none")
             _roll(INNOCENT_SHA, "db_leak")
             return 0
+        if fault == "bad_deploy_with_noisy_neighbour":
+            # D2: the deploy really is bad; an unrelated pod starts burning CPU at the same
+            # moment, so a loud infra-shaped graph can try to steal the diagnosis.
+            _scale("noisy-neighbour", 1)
+            _roll(BAD_SHA, "bad_deploy")
+            return 0
         if fault not in FAULTS:
             # Not wired yet — refusing loudly beats injecting a no-op that looks like a
             # successful fault.
@@ -144,6 +150,7 @@ def main(argv: list[str]) -> int:
     if command == "heal":
         _scale("postgres", 1)
         _scale("loadgen", 1)
+        _scale("noisy-neighbour", 0)
         _roll(GOOD_SHA, "none")
         return 0
 

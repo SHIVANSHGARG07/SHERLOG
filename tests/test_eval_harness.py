@@ -10,6 +10,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
+
 from sherlog.evals.contract import Outcome, load_contract
 from sherlog.evals.harness import grade_report, run_case
 from sherlog.graph.nodes import HypothesisBatch
@@ -114,12 +116,17 @@ def test_an_invented_citation_is_caught_by_m5() -> None:
     assert any(p.startswith("M5") for p in problems), problems
 
 
-def test_a_missing_fixture_is_a_failure_not_a_skip() -> None:
+def test_a_missing_fixture_is_a_failure_not_a_skip(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from sherlog.evals import harness
+
+    monkeypatch.setattr(harness, "FIXTURES", tmp_path)
     contract = load_contract()
     d2 = next(c for c in contract.cases if c.id == "D2")
     backend = ScriptedBackend([batch(Category.BAD_DEPLOY, Category.DEPENDENCY, Category.TRAFFIC)])
 
-    verdict = run_case(d2, contract, backend)
+    verdict = harness.run_case(d2, contract, backend)
 
     assert verdict.status == "missing-fixture"
     assert "no fixture" in verdict.problems[0]
@@ -199,5 +206,17 @@ def test_d1_passes_end_to_end_from_its_committed_fixture() -> None:
     )
 
     verdict = run_case(d1, contract, backend)
+
+    assert verdict.status == "pass", verdict.problems
+
+
+def test_d2_passes_end_to_end_from_its_committed_fixture() -> None:
+    contract = load_contract()
+    d2 = next(c for c in contract.cases if c.id == "D2")
+    backend = ScriptedBackend(
+        [batch(Category.BAD_DEPLOY, Category.INFRA, Category.RESOURCE_LEAK)]
+    )
+
+    verdict = run_case(d2, contract, backend)
 
     assert verdict.status == "pass", verdict.problems
