@@ -58,9 +58,25 @@ class PlanFacts:
     previous_memory_limit: str | None = None  # infra: what the rollback restores
 
 
+class MissingPlanFact(ValueError):
+    """A plan needs a fact the evidence did not establish; refuse to guess."""
+
+
 def _require(value: object, field: str, action: ActionName) -> None:
     if value is None:
-        raise ValueError(f"{action.value} needs {field!r}; refusing to guess a plan argument")
+        raise MissingPlanFact(
+            f"{action.value} needs {field!r}; refusing to guess a plan argument"
+        )
+
+
+def escalation_plan(reason: str) -> RemediationPlan:
+    """Safe fallback when a mutating plan cannot be built from the evidence."""
+    return RemediationPlan(
+        action=ActionName.ESCALATE,
+        risk=ACTION_RISK[ActionName.ESCALATE],
+        expected_effect=f"hand off to a human: {reason}"[:300],
+        blast_radius="none",
+    )
 
 
 def _verify() -> VerifySpec:

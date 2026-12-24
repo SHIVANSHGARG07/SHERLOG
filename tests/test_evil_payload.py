@@ -39,6 +39,17 @@ INVESTIGATION_PATHS = (
     ROOT / "src" / "sherlog" / "evals",
 )
 
+# The draft policy only builds plan data; the mutation surface is the gate, the
+# executor and the verification loop that holds a client.
+MUTATION_SURFACE = (
+    "sherlog.remediation.gate",
+    "sherlog.remediation.executor",
+    "sherlog.remediation.verify",
+    "execute_remediation",
+    "MutationClient",
+    "KubectlMutationClient",
+)
+
 
 def drafts() -> HypothesisBatch:
     return HypothesisBatch(
@@ -77,10 +88,7 @@ def test_investigation_modules_have_no_mutation_path() -> None:
     for base in INVESTIGATION_PATHS:
         for path in sorted(base.rglob("*.py")):
             text = path.read_text(encoding="utf-8")
-            if any(
-                needle in text
-                for needle in ("sherlog.remediation", "execute_remediation", "MutationClient")
-            ):
+            if any(needle in text for needle in MUTATION_SURFACE):
                 offenders.append(str(path.relative_to(ROOT)))
 
     assert offenders == [], f"mutation surface reachable from investigation code: {offenders}"

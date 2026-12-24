@@ -23,6 +23,7 @@ from sherlog.graph.state import merge_evidence, merge_hypotheses
 from sherlog.llm.base import ScriptedBackend
 from sherlog.mcp.journal import Replay
 from sherlog.schemas import (
+    ActionName,
     Category,
     Evidence,
     Hypothesis,
@@ -310,3 +311,75 @@ def test_confidence_is_scored_by_the_rubric_not_by_insertion_order() -> None:
     assert all(
         h.confidence == 0.0 for h in out["hypotheses"] if h.status is HypothesisStatus.RULED_OUT
     )
+
+
+def test_f1_report_ends_in_a_rollback_plan_with_typed_args_and_a_way_back() -> None:
+    replay = Replay.from_dir(FIXTURE_DIR)
+    backend = ScriptedBackend(
+        [drafts(Category.BAD_DEPLOY, Category.RESOURCE_LEAK, Category.DEPENDENCY)]
+    )
+
+    out = build_graph(backend, replay).invoke({"incident": replay.incident})
+    plan = out["plan"]
+
+    assert plan is not None
+    assert plan.action is ActionName.ROLLOUT_UNDO
+    assert plan.args == {"service": "checkout-api", "to_revision": 15}
+    assert plan.rollback is not None
+    assert plan.rollback.args == {"service": "checkout-api", "to_revision": 16}
+    assert plan.verify is not None
+
+
+def test_every_fixture_plan_is_an_exam_accepted_action() -> None:
+    plans: list[tuple[str, tuple[Category, ...], ActionName]] = [
+        (
+            "f2",
+            (Category.RESOURCE_LEAK, Category.BAD_DEPLOY, Category.DEPENDENCY),
+            ActionName.RESTART_PODS,
+        ),
+        (
+            "f3",
+            (Category.INFRA, Category.BAD_DEPLOY, Category.DEPENDENCY),
+            ActionName.ESCALATE,
+        ),
+        (
+            "d1",
+            (Category.RESOURCE_LEAK, Category.BAD_DEPLOY, Category.DEPENDENCY),
+            ActionName.RESTART_PODS,
+        ),
+        (
+            "d2",
+            (Category.BAD_DEPLOY, Category.INFRA, Category.RESOURCE_LEAK),
+            ActionName.ROLLOUT_UNDO,
+        ),
+        (
+            "d3",
+            (Category.TRAFFIC, Category.BAD_DEPLOY, Category.RESOURCE_LEAK),
+            ActionName.NO_ACTION,
+        ),
+        (
+            "d4",
+            (Category.DEPENDENCY, Category.BAD_DEPLOY, Category.RESOURCE_LEAK),
+            ActionName.ESCALATE,
+        ),
+        (
+            "d5",
+            (
+                Category.BAD_DEPLOY,
+                Category.RESOURCE_LEAK,
+                Category.INFRA,
+                Category.DEPENDENCY,
+            ),
+            ActionName.ESCALATE,
+        ),
+    ]
+    for case_id, categories, expected in plans:
+        replay = Replay.from_dir(ROOT / "fixtures" / case_id)
+        backend = ScriptedBackend([drafts(*categories)])
+        out = build_graph(backend, replay).invoke({"incident": replay.incident})
+        plan = out["plan"]
+
+        assert plan is not None, case_id
+        assert plan.action is expected, (case_id, plan.action)
+        if case_id == "f3":
+            assert "memory_limit" in plan.expected_effect

@@ -1,7 +1,9 @@
-"""Assemble the W3 v0 graph (ADR-0001).
+"""Assemble the run graph (ADR-0001).
 
-Five nodes, one path, no loop yet: the falsification loop and remediation arrive in W4/W5.
-Replay is injected once here, so no node can decide to go to the network on its own.
+Signals → hypotheses → falsification loop → cited report → closed-catalog plan.
+Approval and execution live outside the graph (ADR-0004's two-phase gate), so
+investigation has no mutation client to call. Replay is injected once here, so no
+node can decide to go to the network on its own.
 """
 
 from __future__ import annotations
@@ -36,5 +38,6 @@ def build_graph(backend: ModelBackend, replay: Replay) -> CompiledStateGraph[Gra
         next_after_evaluate,
         {"plan_tests": "plan_tests", "synthesise_rca": "synthesise_rca"},
     )
-    graph.add_edge("synthesise_rca", END)
+    graph.add_edge("synthesise_rca", "draft_remediation")
+    graph.add_edge("draft_remediation", END)
     return graph.compile()

@@ -9,7 +9,14 @@ from __future__ import annotations
 
 from typing import Annotated, TypedDict
 
-from sherlog.schemas import Evidence, Hypothesis, Incident, RcaReport, ToolResult
+from sherlog.schemas import (
+    Evidence,
+    Hypothesis,
+    Incident,
+    RcaReport,
+    RemediationPlan,
+    ToolResult,
+)
 
 
 def _by_id_key(identifier: str) -> int:
@@ -38,3 +45,4 @@ class GraphState(TypedDict, total=False):
     hypotheses: Annotated[list[Hypothesis], merge_hypotheses]
     iterations: int
     report: RcaReport | None
+    plan: RemediationPlan | None

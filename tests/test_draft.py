@@ -9,8 +9,10 @@ import pytest
 from sherlog.evals.contract import Outcome, load_contract
 from sherlog.remediation.draft import (
     ERROR_RATIO_QUERY,
+    MissingPlanFact,
     PlanFacts,
     draft_remediation,
+    escalation_plan,
 )
 from sherlog.schemas import (
     ACTION_RISK,
@@ -147,3 +149,14 @@ def test_plans_are_validated_by_the_frozen_schema() -> None:
     plan = draft_remediation(report(Category.BAD_DEPLOY), facts())
     assert isinstance(plan, RemediationPlan)
     assert plan.risk is Risk.MEDIUM
+
+
+def test_escalation_plan_is_the_safe_fallback_when_a_fact_is_missing() -> None:
+    with pytest.raises(MissingPlanFact, match="memory_limit"):
+        draft_remediation(report(Category.INFRA), facts(memory_limit=None))
+
+    plan = escalation_plan("patch_config needs 'memory_limit'")
+
+    assert plan.action is ActionName.ESCALATE
+    assert "memory_limit" in plan.expected_effect
+    assert plan.verify is None and plan.rollback is None

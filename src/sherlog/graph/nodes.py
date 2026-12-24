@@ -21,6 +21,14 @@ from sherlog.graph.state import GraphState
 from sherlog.llm.base import ModelBackend
 from sherlog.mcp import journal
 from sherlog.mcp.common import Gateway
+from sherlog.remediation.draft import (
+    MissingPlanFact,
+    PlanFacts,
+    escalation_plan,
+)
+from sherlog.remediation.draft import (
+    draft_remediation as draft_plan,
+)
 from sherlog.rubric import DEFAULT_RUBRIC, score_hypothesis
 from sherlog.schemas import (
     Alternative,
@@ -249,6 +257,22 @@ def _prompt(state: GraphState) -> str:
     return "\n".join(lines)
 
 
+def _revision_facts(results: list[ToolResult]) -> tuple[int | None, int | None]:
+    """(current, target) revisions from rollout history — the max revision is live."""
+    revisions: list[int] = []
+    for row in results[_HISTORY].rows:
+        try:
+            value = int(row.get("revision", 0) or 0)
+        except (TypeError, ValueError):
+            continue
+        if value > 0:
+            revisions.append(value)
+    revisions.sort()
+    if len(revisions) < 2:
+        return (None, None)
+    return (revisions[-1], revisions[-2])
+
+
 def build_nodes(backend: ModelBackend, replay: journal.Replay) -> dict[str, Node]:
     def collect_signals(state: GraphState) -> dict[str, Any]:
         incident = state["incident"]
@@ -406,12 +430,30 @@ def build_nodes(backend: ModelBackend, replay: journal.Replay) -> dict[str, Node
             )
         }
 
+    def draft_remediation(state: GraphState) -> dict[str, Any]:
+        """Propose one catalog plan; escalate when evidence lacks the facts to fill it."""
+        report = state.get("report")
+        if report is None:
+            raise ValueError("draft_remediation requires a synthesised report")
+        current, target = _revision_facts(state["results"])
+        facts = PlanFacts(
+            service=state["incident"].service,
+            current_revision=current,
+            target_revision=target,
+        )
+        try:
+            plan = draft_plan(report, facts)
+        except MissingPlanFact as exc:
+            plan = escalation_plan(str(exc))
+        return {"plan": plan}
+
     return {
         "collect_signals": collect_signals,
         "generate_hypotheses": generate_hypotheses,
         "plan_tests": plan_tests,
         "evaluate": evaluate,
         "synthesise_rca": synthesise_rca,
+        "draft_remediation": draft_remediation,
     }
 
 
