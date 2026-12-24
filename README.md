@@ -21,7 +21,7 @@ first *correct* action.
 | **W2** | 4 MCP servers + record/replay | ✅ 4 servers + gateway + record/replay; 8 fixtures recorded and replaying offline (11 calls / 0 mismatches each) |
 | **W3** | Agent graph (F1 diagnosed from fixtures) | ✅ graph + falsification loop; every fixture diagnosed or abstained offline |
 | **W4** | Hypothesis loop + rubric + eval harness | 🟡 harness + grader + deterministic rubric + OpenAI-compatible adapter; 8/8 fixtures pass offline with a scripted backend; real M1 pending a model key ← portfolio line |
-| **W5** | Approval gate + execute + verify | 🟡 approval gate + draft policy + kubectl executor + verify/rollback/escalate loop + evil-payload test (M2 = 0); graph wiring + harness action grading next |
+| **W5** | Approval gate + execute + verify | 🟡 approval gate + draft policy + kubectl executor + verify/rollback loop wired into the graph; harness grades the chosen action; evil-payload test (M2 = 0); live approval UI next |
 | W6 | UI + report + demo | ⬜ |
 
 **The graph replays every fixture offline, but no model has been measured yet.** The victim runs:
