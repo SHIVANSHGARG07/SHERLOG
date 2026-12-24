@@ -77,6 +77,9 @@ class HttpBackend:
             "Content-Type": "application/json",
             "Authorization": f"Bearer {config.api_key}",
         }
+        # M4's portable cost metric: tokens per incident, summed across calls.
+        self.total_tokens = 0
+        self.calls = 0
 
     def complete_structured(self, schema: type[T], prompt: str) -> T:
         body: dict[str, Any] = {
@@ -93,6 +96,11 @@ class HttpBackend:
             "temperature": 0,
         }
         payload = _post_json(self._url, body, self._headers, self._config.timeout_s)
+        self.calls += 1
+        usage = payload.get("usage") if isinstance(payload, dict) else None
+        tokens = usage.get("total_tokens") if isinstance(usage, dict) else None
+        if isinstance(tokens, int):
+            self.total_tokens += tokens
         try:
             content = payload["choices"][0]["message"]["content"]
             data = json.loads(content)

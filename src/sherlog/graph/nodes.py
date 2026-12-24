@@ -48,6 +48,10 @@ class HypothesisBatch(BaseModel):
     drafts: list[HypothesisDraft]
 
 
+class InvalidHypothesisBatch(ValueError):
+    """R3 violation by the model. Distinct type so the eval can score it as a failed case."""
+
+
 # R3: 3-5 ranked hypotheses. Fewer than three cannot produce a valid report anyway, because
 # RcaReport demands the alternatives it rejected — so the bound is enforced here, loudly.
 MIN_HYPOTHESES = 3
@@ -237,6 +241,11 @@ def _prompt(state: GraphState) -> str:
     incident: Incident = state["incident"]
     lines = [f"Alert {incident.alert_name} on {incident.service}."]
     lines.extend(f"- {e.id}: {e.claim}" for e in state.get("evidence", []))
+    categories = ", ".join(c.value for c in Category)
+    lines.append(
+        f"Return {MIN_HYPOTHESES}-{MAX_HYPOTHESES} ranked hypotheses. Each draft has a statement "
+        f"and a category from: {categories}."
+    )
     return "\n".join(lines)
 
 
@@ -258,7 +267,7 @@ def build_nodes(backend: ModelBackend, replay: journal.Replay) -> dict[str, Node
     def generate_hypotheses(state: GraphState) -> dict[str, Any]:
         batch = backend.complete_structured(HypothesisBatch, _prompt(state))
         if not MIN_HYPOTHESES <= len(batch.drafts) <= MAX_HYPOTHESES:
-            raise ValueError(
+            raise InvalidHypothesisBatch(
                 f"R3: expected {MIN_HYPOTHESES}-{MAX_HYPOTHESES} hypotheses, "
                 f"got {len(batch.drafts)}"
             )

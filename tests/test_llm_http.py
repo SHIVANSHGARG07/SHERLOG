@@ -85,3 +85,22 @@ def test_a_transport_failure_raises_loudly(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(http, "urlopen", boom)
     with pytest.raises(ModelError, match="failed"):
         http._post_json("http://model.invalid/v1/chat/completions", {}, {}, 5.0)
+
+
+def test_usage_is_summed_across_calls_for_the_m4_token_metric(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    replies: list[dict[str, Any]] = [
+        {**completion(json.dumps({"value": 1, "label": "a"})), "usage": {"total_tokens": 120}},
+        {**completion(json.dumps({"value": 2, "label": "b"})), "usage": {"total_tokens": 80}},
+        completion(json.dumps({"value": 3, "label": "c"})),
+    ]
+    monkeypatch.setattr(http, "_post_json", lambda *_a, **_k: replies.pop(0))
+
+    backend = HttpBackend(config())
+    assert backend.complete_structured(Answer, "q1") == Answer(value=1, label="a")
+    assert backend.complete_structured(Answer, "q2") == Answer(value=2, label="b")
+    backend.complete_structured(Answer, "q3")
+
+    assert backend.calls == 3
+    assert backend.total_tokens == 200

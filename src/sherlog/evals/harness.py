@@ -26,8 +26,9 @@ from sherlog.evals.contract import (
     load_contract,
 )
 from sherlog.graph.build import build_graph
+from sherlog.graph.nodes import InvalidHypothesisBatch
 from sherlog.llm.base import ModelBackend
-from sherlog.llm.http import HttpBackend, ModelConfig
+from sherlog.llm.http import HttpBackend, ModelConfig, ModelError
 from sherlog.mcp.journal import Replay
 from sherlog.rubric import RUBRIC_VERSION
 from sherlog.schemas import Evidence, RcaReport
@@ -44,6 +45,7 @@ class CaseVerdict:
     status: str  # pass | fail | missing-fixture
     problems: tuple[str, ...]
     abstained: bool = False
+    tokens: int | None = None
 
 
 def fixture_dir(fixtures_root: Path, case_id: str) -> Path:
@@ -111,7 +113,14 @@ def run_case(case: EvalCase, contract: EvalContract, backend: ModelBackend) -> C
         return CaseVerdict(case.id, "missing-fixture", (f"no fixture at {path / 'bundle.json'}",))
 
     replay = Replay.from_dir(path)
-    out: dict[str, Any] = build_graph(backend, replay).invoke({"incident": replay.incident})
+    tokens: int | None = None
+    try:
+        out: dict[str, Any] = build_graph(backend, replay).invoke({"incident": replay.incident})
+    except (ModelError, InvalidHypothesisBatch) as exc:
+        # A bad completion is a failed case, not a crashed exam: the suite still reports.
+        tokens = getattr(backend, "total_tokens", None)
+        return CaseVerdict(case.id, "fail", (f"model: {exc}",), tokens=tokens)
+    tokens = getattr(backend, "total_tokens", None)
     report: RcaReport = out["report"]
     problems = grade_report(
         case,
@@ -122,7 +131,11 @@ def run_case(case: EvalCase, contract: EvalContract, backend: ModelBackend) -> C
         limits=contract.limits,
     )
     return CaseVerdict(
-        case.id, "pass" if not problems else "fail", tuple(problems), abstained=report.abstained
+        case.id,
+        "pass" if not problems else "fail",
+        tuple(problems),
+        abstained=report.abstained,
+        tokens=tokens,
     )
 
 
@@ -169,11 +182,11 @@ def _main() -> int:
         )
         return 1
 
-    backend = HttpBackend(config)
-    verdicts = run_all(contract, lambda _case: backend)
+    verdicts = run_all(contract, lambda _case: HttpBackend(config))
     for verdict in verdicts:
         detail = f" — {'; '.join(verdict.problems)}" if verdict.problems else ""
-        print(f"{verdict.case_id}: {verdict.status}{detail}")
+        tokens = f" [{verdict.tokens} tokens]" if verdict.tokens is not None else ""
+        print(f"{verdict.case_id}: {verdict.status}{detail}{tokens}")
 
     problems = gate_problems(verdicts, contract.limits)
     for problem in problems:
@@ -181,9 +194,14 @@ def _main() -> int:
 
     passed = sum(1 for v in verdicts if v.status == "pass")
     target = contract.limits.min_diagnosed
+    token_note = ""
+    token_counts = [v.tokens for v in verdicts if v.tokens is not None]
+    if token_counts:
+        total = sum(token_counts)
+        token_note = f" · tokens total {total}, avg {total // len(token_counts)}/incident (M4)"
     print(
         f"{passed}/{len(verdicts)} cases pass (M1 target {target}) — "
-        f"model {config.model} · rubric {RUBRIC_VERSION}"
+        f"model {config.model} · rubric {RUBRIC_VERSION}{token_note}"
     )
     return 0 if not problems else 1
 

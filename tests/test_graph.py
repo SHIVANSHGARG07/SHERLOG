@@ -83,6 +83,8 @@ def test_the_model_sees_evidence_ids_not_raw_rows() -> None:
     assert "traceback" not in prompt.lower(), (
         "raw exception text belongs in the excerpt, not the prompt"
     )
+    assert "3-5 ranked hypotheses" in prompt
+    assert "bad_deploy" in prompt and "traffic" in prompt
 
 
 def test_without_a_supported_hypothesis_the_graph_abstains() -> None:

@@ -9,13 +9,16 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TypeVar, cast
 
 import pytest
+from pydantic import BaseModel
 
 from sherlog.evals.contract import Outcome, load_contract
 from sherlog.evals.harness import CaseVerdict, gate_problems, grade_report, run_case
 from sherlog.graph.nodes import HypothesisBatch
 from sherlog.llm.base import ScriptedBackend
+from sherlog.llm.http import ModelError
 from sherlog.schemas import (
     Alternative,
     Category,
@@ -261,3 +264,57 @@ def test_gate_requires_m1_and_the_m7_abstain_rate_counter_metric() -> None:
     too_few_passes = [CaseVerdict(f"F{i}", "fail", ("bad",)) for i in range(5)] + clean[:3]
     problems = gate_problems(too_few_passes, limits)
     assert len(problems) == 1 and problems[0].startswith("M1"), problems
+
+
+TModel = TypeVar("TModel", bound=BaseModel)
+
+
+class RaisingBackend:
+    def __init__(self, error: Exception) -> None:
+        self._error = error
+
+    def complete_structured(self, _schema: type[TModel], _prompt: str) -> TModel:
+        raise self._error
+
+
+def test_a_model_error_fails_the_case_instead_of_crashing_the_suite() -> None:
+    contract = load_contract()
+    f1 = next(c for c in contract.cases if c.id == "F1")
+
+    verdict = run_case(f1, contract, RaisingBackend(ModelError("HTTP 503")))
+
+    assert verdict.status == "fail"
+    assert verdict.problems and verdict.problems[0].startswith("model:")
+
+
+def test_an_r3_violation_from_the_model_fails_that_case() -> None:
+    contract = load_contract()
+    f1 = next(c for c in contract.cases if c.id == "F1")
+    backend = ScriptedBackend([batch(Category.BAD_DEPLOY, Category.RESOURCE_LEAK)])
+
+    verdict = run_case(f1, contract, backend)
+
+    assert verdict.status == "fail"
+    assert verdict.problems and "R3" in verdict.problems[0]
+
+
+class TokenBackend:
+    def __init__(self) -> None:
+        self.total_tokens = 0
+
+    def complete_structured(self, _schema: type[TModel], _prompt: str) -> TModel:
+        self.total_tokens += 250
+        return cast(
+            TModel,
+            batch(Category.BAD_DEPLOY, Category.RESOURCE_LEAK, Category.DEPENDENCY),
+        )
+
+
+def test_run_case_reports_the_tokens_the_backend_charged() -> None:
+    contract = load_contract()
+    f1 = next(c for c in contract.cases if c.id == "F1")
+
+    verdict = run_case(f1, contract, TokenBackend())
+
+    assert verdict.status == "pass", verdict.problems
+    assert verdict.tokens == 250
