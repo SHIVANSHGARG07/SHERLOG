@@ -189,7 +189,7 @@ sherlog/
     rubric.py           # W4 ✅ deterministic confidence rubric (ADR-0003)
     evals/              # W0 ✅ contract · W4 ✅ harness + graders
     graph/              # W3 ✅ state, nodes, routing, build
-    remediation/        # W5 🟡 approval gate + hash check; executors/policy engine next
+    remediation/        # W5 🟡 approval gate, draft policy, kubectl executor; verify/rollback next
     llm/                # W3 ✅ provider port + scripted/HTTP adapters
     mcp/                # W2 ✅ servers + gateway (allowlist, dedupe, truncate, redact, budget), run as `python -m sherlog.mcp.<name>`
   service/              # agent-service: FastAPI host for the graph (own process) — not built yet (W5/W6)
@@ -336,4 +336,5 @@ Six weeks at D5's effort model. Each week's gate is a command, not an opinion.
 | 0.7 | 2026-12-08 | **W1 built.** `apps/demo-app` (RED + pool gauges, JSON logs, F1 switch), `apps/fault-injector` (a real rollout carrying a new `git-sha`), `platform/` (kind + Prometheus + Alertmanager + Loki + Alloy + Grafana + kube-state-metrics), and a 7-assertion `make gate-w1`. §8.1 corrected where W1 landed differently: `platform/` is one `k8s/` dir of plain manifests, and `service/` moves to W3 — an empty shell has no gate. |
 | 0.8 | 2026-12-24 | **W2–W4 built.** 4 MCP servers + gateway + record/replay; LangGraph run loop with falsification; 8/8 fixtures recorded (F1–F3, D1–D5) and replaying offline; deterministic rubric (ADR-0003 signals + weights, ≥0.75 synthesise / <0.40 abstain) wired into the graph, replacing the v0 flat score; eval harness + grader + one OpenAI-compatible HTTP model adapter. F3/D3 re-recorded clean after cross-fixture log contamination was exposed by the rubric. Real M1 baseline pends a free-tier model key. |
 | 0.9 | 2026-12-24 | **W5 slice 1 — approval gate.** ADR-0004 implemented: `Approval` (plan hash + approver + timestamp), `grant_approval`/`verify_approval`, and `execute_remediation` — the only mutation entry point — which re-computes the payload hash and aborts on mismatch before any client call. Non-mutating actions execute nothing. M2 evil-payload test added: investigation modules (`graph/`, `mcp/`, `llm/`, `evals/`) have no import path to the gate; injected text in a tampered fixture stays inert in evidence excerpts. Executors, `draft_remediation` policy, and verify/rollback remain for W5 slice 2. |
+| 0.10 | 2026-12-24 | **W5 slice 2 — policy + executor.** `remediation/draft.py` maps report category to one catalog action (matching the exam's `acceptable_actions`), fills typed args, sets verify to the alert SLI (300s) and rollback where `ROLLBACK_REQUIRED` demands it; missing facts fail loudly. `remediation/executor.py` implements `KubectlMutationClient` with exact argv per action, typed arg re-validation, injectable runner and loud `MutationFailed`. Verify/rollback loop (R11) and harness action grading remain. |
 
