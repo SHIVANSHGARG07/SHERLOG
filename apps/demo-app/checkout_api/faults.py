@@ -14,6 +14,7 @@ Two things have to be true at once:
 from __future__ import annotations
 
 import os
+import random
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import cast
@@ -23,6 +24,7 @@ class Fault(StrEnum):
     NONE = "none"
     BAD_DEPLOY = "bad_deploy"
     DB_LEAK = "db_leak"
+    INCONCLUSIVE = "inconclusive"
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,3 +65,16 @@ def price_with_promo(total_cents: int, code: str | None) -> tuple[int, str | Non
     if promo is None:
         raise UnknownPromo(f"unknown promo code {code!r}")
     return int(total_cents * (1 - promo.discount)), code
+
+
+class AmbiguousFailure(Exception):
+    """D5: a failure with no identifiable signature — nothing to blame, nothing to fix."""
+
+
+AMBIGUOUS_FAILURE_RATE = 0.02
+
+
+def maybe_ambiguous_failure() -> None:
+    """D5: a small, shapeless error rate. Enough to notice, not enough to name a cause."""
+    if current_fault() is Fault.INCONCLUSIVE and random.random() < AMBIGUOUS_FAILURE_RATE:
+        raise AmbiguousFailure("request failed for no identifiable reason")

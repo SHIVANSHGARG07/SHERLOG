@@ -21,7 +21,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 
 from checkout_api import logs
 from checkout_api.db import Database
-from checkout_api.faults import UnknownPromo, price_with_promo
+from checkout_api.faults import UnknownPromo, maybe_ambiguous_failure, price_with_promo
 from checkout_api.metrics import record_request
 
 ITEMS: dict[str, int] = {"sku-1": 1999, "sku-2": 4999, "sku-3": 999}
@@ -106,6 +106,7 @@ def create_app() -> FastAPI:
             # 400, not 500: a client typo is not an incident, and F1 must be the *only*
             # thing that makes this service return 5xx.
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        maybe_ambiguous_failure()
         with database.acquire() as conn:
             _persist(conn, payload, total)
         return {

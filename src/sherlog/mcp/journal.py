@@ -165,6 +165,10 @@ def wait_for_fault(fault: str, timeout_s: float = 300.0) -> None:
         )
         > 0,
         "none": lambda: _first_value(RPS) > 8,
+        "inconclusive": lambda: _first_value(
+            'sum(increase(http_requests_total{service="checkout-api",status=~"5.."}[2m]))'
+        )
+        > 0,
     }
     aliases = {
         "db_leak_with_innocent_deploy": "db_leak",

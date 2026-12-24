@@ -152,3 +152,15 @@ def test_db_leak_climbs_the_pool_gauge_and_never_gives_it_back(
 
     assert REGISTRY.get_sample_value("db_pool_checked_out", {"service": SERVICE}) == 3.0
     gauge.set(0)  # shared REGISTRY: do not leak F2's state into the next test
+
+
+def test_inconclusive_fault_fails_without_a_usable_signature(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """D5: errors that name no cause — the graph must not be handed something to blame."""
+    monkeypatch.setenv("FAULT", "inconclusive")
+    monkeypatch.setattr("random.random", lambda: 0.0)
+    before = count("500")
+    response = client.post("/checkout", json={"item_id": "sku-1"})
+    assert response.status_code == 500
+    assert count("500") == before + 1

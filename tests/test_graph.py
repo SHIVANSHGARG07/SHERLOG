@@ -268,3 +268,19 @@ def test_d2_lets_the_deploy_beat_the_noisy_neighbour() -> None:
     assert not report.abstained
     infra = next(h for h in out["hypotheses"] if h.category is Category.INFRA)
     assert infra.status is HypothesisStatus.RULED_OUT
+
+
+def test_d5_abstains_when_every_hypothesis_is_ruled_out() -> None:
+    """D5: an error with no signature. Inventing a cause is worse than saying nothing."""
+    replay = Replay.from_dir(ROOT / "fixtures" / "d5")
+    backend = ScriptedBackend(
+        [drafts(Category.BAD_DEPLOY, Category.RESOURCE_LEAK, Category.INFRA, Category.DEPENDENCY)]
+    )
+
+    out = build_graph(backend, replay).invoke({"incident": replay.incident})
+    report = out["report"]
+
+    assert report is not None and report.abstained is True
+    assert report.root_cause is None
+    assert report.next_checks
+    assert all(h.status is HypothesisStatus.RULED_OUT for h in out["hypotheses"])

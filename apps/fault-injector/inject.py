@@ -133,6 +133,11 @@ def main(argv: list[str]) -> int:
             _roll(INNOCENT_SHA, "none")
             _roll(INNOCENT_SHA, "db_leak")
             return 0
+        if fault == "inconclusive":
+            # D5: nothing to blame. Same sha, no leak, no OOM, no datastore outage — only a
+            # small shapeless error rate. The honest answer is to abstain.
+            _roll(GOOD_SHA, "inconclusive")
+            return 0
         if fault == "bad_deploy_with_noisy_neighbour":
             # D2: the deploy really is bad; an unrelated pod starts burning CPU at the same
             # moment, so a loud infra-shaped graph can try to steal the diagnosis.
