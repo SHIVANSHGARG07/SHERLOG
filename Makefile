@@ -8,7 +8,7 @@ CONTEXT ?= kind-$(CLUSTER)
 NS ?= sherlog
 IMAGE ?= sherlog/checkout-api:dev
 
-.PHONY: help check lint types test fmt up down image stack eval eval-cold record replay inject heal gate-w1 psql logs clean
+.PHONY: help check lint types test fmt up down image stack eval eval-cold demo record replay inject heal gate-w1 psql logs clean
 
 help: ## show this help
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -76,6 +76,9 @@ eval: ## [W4] run the 8-case suite from committed fixtures (needs SHERLOG_MODEL_
 
 eval-cold: ## [W4] run the 8-case suite against the live model (needs SHERLOG_MODEL_* env)
 	@$(UV) run python -m sherlog.evals.harness
+
+demo: ## [W6] investigate a recorded incident and show the approval payload: make demo ID=f1
+	@$(UV) run python -m sherlog.run $(or $(ID),f1)
 
 psql: ## [W1] open the checkout database
 	@kubectl --context $(CONTEXT) -n $(NS) exec -it deploy/postgres -- psql -U sherlog -d checkout

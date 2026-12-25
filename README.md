@@ -22,7 +22,7 @@ first *correct* action.
 | **W3** | Agent graph (F1 diagnosed from fixtures) | ✅ graph + falsification loop; every fixture diagnosed or abstained offline |
 | **W4** | Hypothesis loop + rubric + eval harness | 🟡 harness + grader + deterministic rubric + OpenAI-compatible adapter; 8/8 fixtures pass offline with a scripted backend; real M1 pending a model key ← portfolio line |
 | **W5** | Approval gate + execute + verify | 🟡 approval gate + approval workflow + draft policy + kubectl executor + Prometheus SLI reader + verify/rollback loop wired into the graph; harness grades the chosen action; evil-payload test (M2 = 0); W6 approval UI next |
-| W6 | UI + report + demo | ⬜ |
+| W6 | UI + report + demo | 🟡 pipeline + `make demo` CLI (investigate → frozen payload → approve by hash); Streamlit UI + eval report next |
 
 **The graph replays every fixture offline, but no model has been measured yet.** The victim runs:
 `make up` builds `checkout-api`, applies the stack on kind, and `make inject FAULT=bad_deploy`
@@ -44,6 +44,7 @@ them.
 ```bash
 uv sync
 make check      # ruff + mypy --strict + pytest
+make demo ID=f1 # investigate a fixture, show the frozen payload; approve with --approve HASH
 make help       # every target; unimplemented ones fail loudly
 ```
 
