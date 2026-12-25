@@ -198,7 +198,7 @@ sherlog/
   apps/demo-app/        # W1 ✅ checkout-api: RED + pool gauges, JSON logs, F1 switch
   apps/fault-injector/  # W1 ✅ inject/heal — a real rollout, not a flag on a live pod
   platform/             # W1 ✅ kind/cluster.yaml + k8s/ manifests (see note below)
-  ui/                   # W6 Streamlit approval screen
+  ui/                   # W6 🟡 Streamlit approval screen (approval_app.py)
   fixtures/             # W2 recorded incidents — committed, they are the test corpus
   evals/cases.yaml      # W0 ✅ the exam (data, so it stays outside the package)
   docs/                 # design.md · hld.md · lld.md · adr/ · eval-report.md
@@ -343,4 +343,5 @@ Six weeks at D5's effort model. Each week's gate is a command, not an opinion.
 | 0.12 | 2026-12-24 | **W5 slice 4 — graph wiring + action grading.** New `draft_remediation` graph node after `synthesise_rca`; graph state carries `plan`; `PlanFacts` revisions come from `rollout_history` and missing facts (e.g. F3's memory_limit is not in the snapshot) produce an explicit escalate plan naming the missing fact. Harness `grade_action` fails missing plans, unacceptable actions, forbidden chosen actions and forbidden/unaccepted executed actions; all 8 fixtures pass end-to-end. Live approval interrupt + UI and real execution wiring remain. |
 | 0.13 | 2026-12-24 | **W5 slice 5 — approval workflow + Prometheus SLI reader.** `remediation/workflow.py`: `request_approval` renders the human view (hash/action/args/risk/blast radius/verify/rollback); `approve_and_execute` records the approved hash and runs gate → execute → verify, aborting before any client/SLI read on mismatch. `remediation/sli.py`: `PrometheusSliReader` reads the instant query; empty/malformed/transport/non-finite results raise `SliReadError` instead of passing as zero. W6 approval UI and end-to-end demo remain. |
 | 0.14 | 2026-12-24 | **W6 slice 1 — pipeline + approval CLI.** `sherlog.pipeline.investigate` is the shared CLI/UI seam (fixture → cited report + catalog plan + approval request). `python -m sherlog.run <fixture>` renders the frozen payload and executes nothing without `--approve <hash>` matching the plan hash; with the hash it runs `approve_and_execute` against `KubectlMutationClient` and `PrometheusSliReader`, failing loudly without a model backend or on a bad hash. `make demo ID=f1` wraps it. Streamlit approval UI and the eval report remain. |
+| 0.15 | 2026-12-25 | **W6 slice 2 — Streamlit approval screen.** `ui/approval_app.py`: pick a fixture, investigate read-only, render RCA + plan + frozen payload hash, type the hash to approve and run `approve_and_execute`; loud error without a model backend. `streamlit>=1.69` added via `uv add`; ruff/mypy cover `ui/`; `make ui` wraps it. AppTest covers picker, no-backend error, exact payload hash rendering and wrong-hash refusal. httpx promoted to runtime deps for `sli.py`. Eval report + demo script remain. |
 
