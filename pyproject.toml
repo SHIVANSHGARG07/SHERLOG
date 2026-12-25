@@ -13,6 +13,7 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.4",
+    "streamlit>=1.69.0",
     "uvicorn>=0.32",
 ]
 
@@ -33,7 +34,7 @@ line-length = 100
 target-version = "py312"
 # apps/demo-app is a separate process (design §8.1), but it is still our code: it gets
 # the same lint as the product, otherwise the victim rots quietly.
-src = ["src", "tests", "apps/demo-app", "apps/fault-injector"]
+src = ["src", "tests", "apps/demo-app", "apps/fault-injector", "ui"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "ARG", "RET"]
@@ -42,7 +43,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "ARG", "RET"]
 python_version = "3.12"
 strict = true
 warn_unreachable = true
-files = ["src", "tests", "apps/demo-app"]
+files = ["src", "tests", "apps/demo-app", "ui"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
