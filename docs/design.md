@@ -189,7 +189,7 @@ sherlog/
     rubric.py           # W4 ✅ deterministic confidence rubric (ADR-0003)
     evals/              # W0 ✅ contract · W4 ✅ harness + graders
     graph/              # W3 ✅ state, nodes, routing, build
-    remediation/        # W5 🟡 approval gate, draft policy, executor, verify/rollback loop (graph-wired)
+    remediation/        # W5 🟡 gate + workflow, draft policy, executor, Prometheus SLI reader, verify loop
     llm/                # W3 ✅ provider port + scripted/HTTP adapters
     mcp/                # W2 ✅ servers + gateway (allowlist, dedupe, truncate, redact, budget), run as `python -m sherlog.mcp.<name>`
   service/              # agent-service: FastAPI host for the graph (own process) — not built yet (W5/W6)
@@ -339,4 +339,5 @@ Six weeks at D5's effort model. Each week's gate is a command, not an opinion.
 | 0.10 | 2026-12-24 | **W5 slice 2 — policy + executor.** `remediation/draft.py` maps report category to one catalog action (matching the exam's `acceptable_actions`), fills typed args, sets verify to the alert SLI (300s) and rollback where `ROLLBACK_REQUIRED` demands it; missing facts fail loudly. `remediation/executor.py` implements `KubectlMutationClient` with exact argv per action, typed arg re-validation, injectable runner and loud `MutationFailed`. Verify/rollback loop (R11) and harness action grading remain. |
 | 0.11 | 2026-12-24 | **W5 slice 3 — verify/rollback loop (R11).** `remediation/verify.py`: `execute_and_verify` runs the approved plan through the gate, re-reads the verify SLI over the full window (t=0..duration, default 300s / 15s steps), RECOVERED when final sample ≤ threshold, ROLLED_BACK using the frozen plan's `RollbackSpec` otherwise, ESCALATED when no rollback exists (restart_pods) — never silent. Wiring into the run loop and grading action choices in the harness remain. |
 | 0.12 | 2026-12-24 | **W5 slice 4 — graph wiring + action grading.** New `draft_remediation` graph node after `synthesise_rca`; graph state carries `plan`; `PlanFacts` revisions come from `rollout_history` and missing facts (e.g. F3's memory_limit is not in the snapshot) produce an explicit escalate plan naming the missing fact. Harness `grade_action` fails missing plans, unacceptable actions, forbidden chosen actions and forbidden/unaccepted executed actions; all 8 fixtures pass end-to-end. Live approval interrupt + UI and real execution wiring remain. |
+| 0.13 | 2026-12-24 | **W5 slice 5 — approval workflow + Prometheus SLI reader.** `remediation/workflow.py`: `request_approval` renders the human view (hash/action/args/risk/blast radius/verify/rollback); `approve_and_execute` records the approved hash and runs gate → execute → verify, aborting before any client/SLI read on mismatch. `remediation/sli.py`: `PrometheusSliReader` reads the instant query; empty/malformed/transport/non-finite results raise `SliReadError` instead of passing as zero. W6 approval UI and end-to-end demo remain. |
 
