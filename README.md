@@ -60,15 +60,15 @@ Python is never touched.
 
 ```mermaid
 flowchart TD
-    A[Alert or recorded fixture] --> B[collect_signals: read-only MCP logs, metrics, k8s, git]
-    B --> C[generate_hypotheses: model returns 3-5 drafts, no confidence field]
-    C --> D[plan_tests and evaluate: falsification loop]
-    D --> E[synthesise_rca: cited RCA or abstain]
-    E --> F[draft_remediation: closed-catalog plan plus approval request]
-    F --> G[approval gate: typed payload hash]
-    G --> H[execute_remediation: KubectlMutationClient]
-    H --> I[verify SLI for 300 s]
-    I --> J[recovered | rolled_back | escalated]
+    A["Alert or recorded fixture"] --> B["collect_signals: read-only MCP logs, metrics, k8s, git"]
+    B --> C["generate_hypotheses: model returns 3-5 drafts, no confidence field"]
+    C --> D["plan_tests and evaluate: falsification loop"]
+    D --> E["synthesise_rca: cited RCA or abstain"]
+    E --> F["draft_remediation: closed-catalog plan plus approval request"]
+    F --> G["approval gate: typed payload hash"]
+    G --> H["execute_remediation: KubectlMutationClient"]
+    H --> I["verify SLI for 300 s"]
+    I --> J["recovered | rolled_back | escalated"]
 ```
 
 The graph (`src/sherlog/graph/`) holds only the read-only investigation and plan drafting.
