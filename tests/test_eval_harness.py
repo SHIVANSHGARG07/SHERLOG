@@ -7,6 +7,8 @@ one lands where the contract says it should.
 
 from __future__ import annotations
 
+import time
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypeVar, cast
@@ -20,6 +22,7 @@ from sherlog.evals.harness import (
     gate_problems,
     grade_action,
     grade_report,
+    p95,
     run_case,
 )
 from sherlog.graph.nodes import HypothesisBatch
@@ -405,3 +408,57 @@ def test_an_accepted_plan_and_execution_pass() -> None:
     plan = plan_for(ActionName.ROLLOUT_UNDO)
 
     assert grade_action(f1, plan, executed=[ActionName.ROLLOUT_UNDO]) == []
+
+
+class TimingBackend:
+    """A backend that reports the model time it spent, so the M3 split has both halves."""
+
+    def __init__(self, slept_ms: int = 10) -> None:
+        self.total_tokens = 0
+        self.model_ms = 0
+        self._slept_ms = slept_ms
+
+    def complete_structured(self, _schema: type[TModel], _prompt: str) -> TModel:
+        time.sleep(self._slept_ms / 1000)
+        self.model_ms += self._slept_ms
+        return cast(
+            TModel,
+            batch(Category.BAD_DEPLOY, Category.RESOURCE_LEAK, Category.DEPENDENCY),
+        )
+
+
+def test_run_case_reports_model_time_and_wall_clock_separately() -> None:
+    """M3's whole point: one number would not say whether the model or a quota was slow."""
+    contract = load_contract()
+    f1 = next(c for c in contract.cases if c.id == "F1")
+    backend = TimingBackend(slept_ms=10)
+
+    verdict = run_case(f1, contract, backend)
+
+    assert verdict.status == "pass", verdict.problems
+    assert verdict.model_ms == backend.model_ms > 0
+    assert verdict.wall_ms is not None
+    assert verdict.wall_ms >= verdict.model_ms
+
+
+def test_p95_is_nearest_rank_so_the_number_actually_happened() -> None:
+    assert p95([]) == 0.0
+    assert p95([5.0]) == 5.0
+    assert p95([float(i) for i in range(1, 21)]) == 19.0
+
+
+def test_m3_gates_on_model_time_not_on_a_rate_limited_wall_clock() -> None:
+    contract = load_contract()
+    limits = contract.limits
+    clean = [CaseVerdict(f"F{i}", "pass", ()) for i in range(7)] + [
+        CaseVerdict("D5", "pass", (), abstained=True)
+    ]
+
+    # A quota wait stretches the wall clock while the model itself is fast: M3 passes and
+    # the report still prints both, which is exactly what design §4 M3 asks for.
+    quota_waits = [replace(v, model_ms=500, wall_ms=120_000) for v in clean]
+    assert gate_problems(quota_waits, limits) == []
+
+    slow_model = [replace(v, model_ms=100_000, wall_ms=100_000) for v in clean]
+    problems = gate_problems(slow_model, limits)
+    assert len(problems) == 1 and problems[0].startswith("M3"), problems

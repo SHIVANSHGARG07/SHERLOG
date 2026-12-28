@@ -39,6 +39,7 @@ are in [`docs/eval-report.md`](docs/eval-report.md).
 | [`docs/adr/`](docs/adr/) | Why the contested choices were made |
 | [`evals/cases.yaml`](evals/cases.yaml) | What "correct" means — 8 cases including distractors and an abstain case |
 | [`docs/eval-report.md`](docs/eval-report.md) | Honest M1–M6 baseline, rubric version, documented failure cases |
+| [`docs/backlog.md`](docs/backlog.md) | Ideas not in v1, each with the trigger that would earn it a slot |
 | [`docs/demo.md`](docs/demo.md) | The 3-minute demo script |
 
 ## Try it

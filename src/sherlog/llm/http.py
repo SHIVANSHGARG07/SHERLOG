@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from dataclasses import dataclass
 from typing import Any, TypeVar
 from urllib.error import HTTPError, URLError
@@ -79,6 +80,9 @@ class HttpBackend:
         }
         # M4's portable cost metric: tokens per incident, summed across calls.
         self.total_tokens = 0
+        # M3 asks for model time and wall clock *separately*: free-tier rate limits stretch
+        # the wall clock without the system being slow. This is the model half.
+        self.model_ms = 0
         self.calls = 0
 
     def complete_structured(self, schema: type[T], prompt: str) -> T:
@@ -95,7 +99,13 @@ class HttpBackend:
             "response_format": {"type": "json_object"},
             "temperature": 0,
         }
-        payload = _post_json(self._url, body, self._headers, self._config.timeout_s)
+        started = time.monotonic()
+        try:
+            payload = _post_json(self._url, body, self._headers, self._config.timeout_s)
+        finally:
+            # Counted even when the call raises: a timeout is wall time the run spent waiting,
+            # and hiding it would make a slow provider look like a fast one.
+            self.model_ms += int((time.monotonic() - started) * 1000)
         self.calls += 1
         usage = payload.get("usage") if isinstance(payload, dict) else None
         tokens = usage.get("total_tokens") if isinstance(usage, dict) else None

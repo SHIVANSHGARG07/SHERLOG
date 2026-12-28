@@ -12,6 +12,8 @@ Two rules from the design shape this file:
 
 from __future__ import annotations
 
+import math
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,6 +48,24 @@ class CaseVerdict:
     problems: tuple[str, ...]
     abstained: bool = False
     tokens: int | None = None
+    # M3 wants both, separately: the model's own time and the wall clock the run took
+    # (rate-limit waits included). One number would hide which one is the problem.
+    model_ms: int | None = None
+    wall_ms: int | None = None
+
+
+def p95(values: Sequence[float]) -> float:
+    """Nearest-rank p95 — no interpolation, so a reported latency is one that happened."""
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    rank = math.ceil(0.95 * len(ordered))
+    return float(ordered[max(rank - 1, 0)])
+
+
+def _model_ms(backend: ModelBackend) -> int | None:
+    value = getattr(backend, "model_ms", None)
+    return int(value) if isinstance(value, int) else None
 
 
 def fixture_dir(fixtures_root: Path, case_id: str) -> Path:
@@ -143,14 +163,20 @@ def run_case(case: EvalCase, contract: EvalContract, backend: ModelBackend) -> C
         return CaseVerdict(case.id, "missing-fixture", (f"no fixture at {path / 'bundle.json'}",))
 
     replay = Replay.from_dir(path)
-    tokens: int | None = None
+    started = time.monotonic()
     try:
         out: dict[str, Any] = build_graph(backend, replay).invoke({"incident": replay.incident})
     except (ModelError, InvalidHypothesisBatch) as exc:
         # A bad completion is a failed case, not a crashed exam: the suite still reports.
-        tokens = getattr(backend, "total_tokens", None)
-        return CaseVerdict(case.id, "fail", (f"model: {exc}",), tokens=tokens)
-    tokens = getattr(backend, "total_tokens", None)
+        return CaseVerdict(
+            case.id,
+            "fail",
+            (f"model: {exc}",),
+            tokens=getattr(backend, "total_tokens", None),
+            model_ms=_model_ms(backend),
+            wall_ms=int((time.monotonic() - started) * 1000),
+        )
+    wall_ms = int((time.monotonic() - started) * 1000)
     report: RcaReport = out["report"]
     plan: RemediationPlan | None = out.get("plan")
     problems = grade_report(
@@ -167,7 +193,9 @@ def run_case(case: EvalCase, contract: EvalContract, backend: ModelBackend) -> C
         "pass" if not problems else "fail",
         tuple(problems),
         abstained=report.abstained,
-        tokens=tokens,
+        tokens=getattr(backend, "total_tokens", None),
+        model_ms=_model_ms(backend),
+        wall_ms=wall_ms,
     )
 
 
@@ -176,7 +204,7 @@ def run_all(contract: EvalContract, backend_for: BackendFactory) -> list[CaseVer
 
 
 def gate_problems(verdicts: list[CaseVerdict], limits: Limits) -> list[str]:
-    """M1 and the M7 counter-metric. An empty list means the suite clears the bar."""
+    """M1, M7 and M3. An empty list means the suite clears the bar."""
     problems: list[str] = []
     passed = sum(1 for v in verdicts if v.status == "pass")
     if passed < limits.min_diagnosed:
@@ -187,6 +215,15 @@ def gate_problems(verdicts: list[CaseVerdict], limits: Limits) -> list[str]:
         problems.append(
             f"M7: abstain rate {rate:.2f} ({abstained}/{len(verdicts)}) "
             f"exceeds {limits.max_abstain_rate}"
+        )
+    # M3 gates on model time, not wall clock: a free tier that makes the run wait for a
+    # quota is not the system being slow, and failing on it would teach us to widen the
+    # target instead of fixing anything. Wall clock is reported next to it.
+    model_times = [v.model_ms for v in verdicts if v.model_ms is not None]
+    if model_times and p95(model_times) > limits.wall_clock_s * 1000:
+        problems.append(
+            f"M3: p95 model time {p95(model_times):.0f}ms exceeds "
+            f"{limits.wall_clock_s}s ({limits.wall_clock_s * 1000}ms)"
         )
     return problems
 
@@ -218,7 +255,10 @@ def _main() -> int:
     for verdict in verdicts:
         detail = f" — {'; '.join(verdict.problems)}" if verdict.problems else ""
         tokens = f" [{verdict.tokens} tokens]" if verdict.tokens is not None else ""
-        print(f"{verdict.case_id}: {verdict.status}{detail}{tokens}")
+        timing = ""
+        if verdict.model_ms is not None and verdict.wall_ms is not None:
+            timing = f" · model {verdict.model_ms}ms · wall {verdict.wall_ms}ms"
+        print(f"{verdict.case_id}: {verdict.status}{detail}{tokens}{timing}")
 
     problems = gate_problems(verdicts, contract.limits)
     for problem in problems:
@@ -231,9 +271,16 @@ def _main() -> int:
     if token_counts:
         total = sum(token_counts)
         token_note = f" · tokens total {total}, avg {total // len(token_counts)}/incident (M4)"
+    model_times = [v.model_ms for v in verdicts if v.model_ms is not None]
+    wall_times = [v.wall_ms for v in verdicts if v.wall_ms is not None]
+    latency_note = ""
+    if model_times and wall_times:
+        latency_note = (
+            f" · p95 model {p95(model_times):.0f}ms, p95 wall {p95(wall_times):.0f}ms (M3)"
+        )
     print(
         f"{passed}/{len(verdicts)} cases pass (M1 target {target}) — "
-        f"model {config.model} · rubric {RUBRIC_VERSION}{token_note}"
+        f"model {config.model} · rubric {RUBRIC_VERSION}{token_note}{latency_note}"
     )
     return 0 if not problems else 1
 
