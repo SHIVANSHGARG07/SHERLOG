@@ -21,15 +21,15 @@ first *correct* action.
 | **W2** | 4 MCP servers + record/replay | ✅ 4 servers + gateway + record/replay; 8 fixtures recorded and replaying offline (11 calls / 0 mismatches each) |
 | **W3** | Agent graph (F1 diagnosed from fixtures) | ✅ graph + falsification loop; every fixture diagnosed or abstained offline |
 | **W4** | Hypothesis loop + rubric + eval harness | 🟡 harness + grader + deterministic rubric + OpenAI-compatible adapter; 8/8 fixtures pass offline with a scripted backend; real M1 pending a model key ← portfolio line |
-| **W5** | Approval gate + execute + verify | 🟡 approval gate + approval workflow + draft policy + kubectl executor + Prometheus SLI reader + verify/rollback loop wired into the graph; harness grades the chosen action; evil-payload test (M2 = 0); W6 approval UI next |
-| W6 | UI + report + demo | 🟡 pipeline + `make demo` CLI + Streamlit approval screen (`make ui`); eval report + demo script next |
+| **W5** | Approval gate + execute + verify | ✅ evil-payload test passes (M2 = 0); approval gate + workflow + draft policy + kubectl executor + Prometheus SLI reader + verify/rollback loop wired into the graph; harness grades the chosen action |
+| **W6** | UI + report + demo | ✅ pipeline + `make demo` CLI + Streamlit approval screen (`make ui`) + eval report + 3-min demo; real M1 baseline pending a model key |
 
-**The graph replays every fixture offline, but no model has been measured yet.** The victim runs:
-`make up` builds `checkout-api`, applies the stack on kind, and `make inject FAULT=bad_deploy`
-performs the bad rollout the F1 case is written against. The graph and rubric run from committed
-fixtures with a scripted backend; `make eval` needs `SHERLOG_MODEL_BASE_URL`,
-`SHERLOG_MODEL_API_KEY` and `SHERLOG_MODEL_NAME` to measure a real model, and fails loudly without
-them.
+**Everything replays offline from committed fixtures; the real-model baseline is pending a model
+key.** `make up` builds `checkout-api` on kind; `make demo ID=f1` prints the cited RCA and the
+frozen approval payload; `make ui` opens the Streamlit approval screen; `make eval` /
+`make eval-cold` need `SHERLOG_MODEL_BASE_URL`, `SHERLOG_MODEL_API_KEY` and `SHERLOG_MODEL_NAME`
+and fail loudly without them. The honest M1–M6 table, rubric version and documented failure cases
+are in [`docs/eval-report.md`](docs/eval-report.md).
 
 ## Documents
 
@@ -38,18 +38,41 @@ them.
 | [`docs/design.md`](docs/design.md) | Why it exists, what ships, success metrics, scope, requirements, architecture, risks |
 | [`docs/adr/`](docs/adr/) | Why the contested choices were made |
 | [`evals/cases.yaml`](evals/cases.yaml) | What "correct" means — 8 cases including distractors and an abstain case |
+| [`docs/eval-report.md`](docs/eval-report.md) | Honest M1–M6 baseline, rubric version, documented failure cases |
+| [`docs/demo.md`](docs/demo.md) | The 3-minute demo script |
 
 ## Try it
 
 ```bash
 uv sync
-make check      # ruff + mypy --strict + pytest
-make demo ID=f1 # investigate a fixture, show the frozen payload; approve with --approve HASH
-make help       # every target; unimplemented ones fail loudly
+make check         # ruff + mypy --strict + pytest
+make replay ID=f1  # offline replay of a recorded incident (11 calls / 0 mismatches)
+make demo ID=f1    # investigate a fixture, show the frozen payload; approve with --approve HASH
+make ui            # Streamlit approval screen (needs SHERLOG_MODEL_* env)
+make help          # every target; unimplemented ones fail loudly
 ```
 
 Requires [uv](https://docs.astral.sh/uv/). Python 3.12 is pinned by `.python-version` — the system
 Python is never touched.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[Alert or recorded fixture] --> B[collect_signals: read-only MCP logs, metrics, k8s, git]
+    B --> C[generate_hypotheses: model returns 3-5 drafts, no confidence field]
+    C --> D[plan_tests and evaluate: falsification loop]
+    D --> E[synthesise_rca: cited RCA or abstain]
+    E --> F[draft_remediation: closed-catalog plan plus approval request]
+    F --> G[approval gate: typed payload hash]
+    G --> H[execute_remediation: KubectlMutationClient]
+    H --> I[verify SLI for 300 s]
+    I --> J[recovered | rolled_back | escalated]
+```
+
+The graph (`src/sherlog/graph/`) holds only the read-only investigation and plan drafting.
+Approval, execution and verification live in `src/sherlog/remediation/`, so investigation code
+cannot import a mutation client (proven by `tests/test_evil_payload.py`).
 
 ## What is deliberately unusual here
 
@@ -58,7 +81,8 @@ Python is never touched.
   rubric over the evidence set — see [ADR-0003](docs/adr/0003-deterministic-confidence-rubric.md).
 - **"I don't know" is a valid answer.** Abstaining is a first-class terminal state, and the eval
   contract refuses to load without an abstain case.
-- **The exam is designed to catch a lucky guess.** Three of eight cases are distractors where the
-  obvious suspect is innocent; two are held out so prompt tuning cannot be scored against them.
+- **The exam is designed to catch a lucky guess.** Five of eight cases (D1–D5) are distractors or
+  edge cases where the obvious suspect is innocent or the honest answer is abstain; two are held
+  out so prompt tuning cannot be scored against them.
 - **The human approves a hash, not a description.** See
   [ADR-0004](docs/adr/0004-two-phase-approval.md).
