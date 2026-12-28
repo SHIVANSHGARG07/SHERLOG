@@ -11,6 +11,16 @@ the rules that are easiest to break by accident, and the ones a reviewer would h
   visible, a skip would be a silent pass.
 - A step is done when a command proves it, not when a file exists.
 
+## Skills
+
+Step-by-step procedures live in `.claude/skills/`:
+
+- `new-feature` — before adding or changing any feature: survey existing code and tests first,
+  write the design note, slice it non-breaking, run the gates.
+- `gate-check` — before any commit: what `make check` covers, the extra check per area, the
+  attribution rules.
+- `replay-a-fixture` — replaying or changing a recorded incident (`make replay`, `make demo`).
+
 ## Dependencies and tooling
 
 - Python 3.12 through `uv`. Add dependencies with `uv add` / `uv add --dev`.
